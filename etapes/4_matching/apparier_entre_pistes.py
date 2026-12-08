@@ -1,7 +1,7 @@
 """Rôle   : compare par SIFT les images de pistes différentes.
 Entrée : le résultat de l'étape 3, les listes du top, les recadrages et les identités.
 Sortie : les images qui représentent chaque piste, les matrices, le top 20 de chaque piste.
-Usage  : python apparier_entre_pistes.py --dossier-A D --scores-csv CSV --recadrages-dossier D --identites CSV --sortie D
+Usage  : python apparier_entre_pistes.py --dossiers-sift D --scores-csv CSV --recadrages-dossier D --identites CSV --sortie D
 """
 import argparse, csv, datetime, hashlib, json, multiprocessing, os, sys, time
 import numpy as np
@@ -90,8 +90,8 @@ def lire_options(argv):
         argparse.Namespace: les réglages du lancement.
     """
     ap = argparse.ArgumentParser()
-    # un dossier de SIFT par vidéo (--dossier-A), avec son --scores-csv et son --recadrages-dossier, dans le même ordre
-    ap.add_argument("--dossier-A", required=True, nargs="+")
+    # un dossier de SIFT par vidéo (--dossiers-sift), avec son --scores-csv et son --recadrages-dossier, dans le même ordre
+    ap.add_argument("--dossiers-sift", required=True, nargs="+")
     ap.add_argument("--scores-csv", required=True, nargs="+")
     ap.add_argument("--recadrages-dossier", required=True, nargs="+")
     ap.add_argument("--identites", required=True)
@@ -148,7 +148,7 @@ def charger_videos(a):
             {dossier: décalage de ses indices}).
     """
     images, sel, empreintes, decalages = [], {}, [], {}
-    for dossier, scores, recadrages in zip(a.dossier_A, a.scores_csv, a.recadrages_dossier):
+    for dossier, scores, recadrages in zip(a.dossiers_sift, a.scores_csv, a.recadrages_dossier):
         parametres = verifier_reglages(dossier, a.points)
         les_siennes, _ = SA.construire(argparse.Namespace(scores_csv=scores, recadrages_dossier=recadrages))
         # les images doivent être celles que l'étape 3 a comparées, dans le même ordre
@@ -164,7 +164,7 @@ def charger_videos(a):
             for nom, s in choix.items():
                 s["frames"] = [g for g, im in enumerate(les_siennes) if nom_piste(im) == nom]
         if set(choix) & set(sel):
-            sys.exit("STOP : piste(s) %s présente(s) dans deux dossiers de SIFT (--dossier-A)" % sorted(set(choix) & set(sel)))
+            sys.exit("STOP : piste(s) %s présente(s) dans deux dossiers de SIFT (--dossiers-sift)" % sorted(set(choix) & set(sel)))
         # les indices de ce dossier sont décalés à la suite des précédents
         d = len(images)
         for nom, s in choix.items():
@@ -361,11 +361,11 @@ def main(argv=None):
     ST.REGLAGES["points"] = a.points
     if a.taille_max is not None:
         ST.REGLAGES["taille_max_px"] = a.taille_max
-    if not len(a.dossier_A) == len(a.scores_csv) == len(a.recadrages_dossier):
-        sys.exit("STOP : il faut autant de --scores-csv et de --recadrages-dossier que de --dossier-A")
+    if not len(a.dossiers_sift) == len(a.scores_csv) == len(a.recadrages_dossier):
+        sys.exit("STOP : il faut autant de --scores-csv et de --recadrages-dossier que de --dossiers-sift")
 
     # 1. pour chaque vidéo : relire son étape 3 et choisir les images de ses pistes
-    images, sel, empreintes_A, decalages = charger_videos(a)
+    images, sel, empreintes_sift, decalages = charger_videos(a)
 
     # 2. chaque piste doit être dans le fichier des identités, même comme « inconnu »
     identites = {ST.cle(l["video"], l["piste"]): l for l in ST.lire_identites(a.identites)}
@@ -415,13 +415,13 @@ def main(argv=None):
                    toutes_les_images=a.toutes_les_images, top_inter=a.top_inter,
                    departage=["inliers max des deux sens", "somme des deux sens",
                               "appariements de Lowe du meilleur sens", "indices croissants"],
-                   frames=len(garde), paires_interpistes=int(len(X)), dossier_A=a.dossier_A,
-                   dossier_A_empreinte_programme=empreintes_A, decalages_indices=decalages, scores_csv=a.scores_csv,
+                   frames=len(garde), paires_interpistes=int(len(X)), dossiers_sift=a.dossiers_sift,
+                   dossiers_sift_empreinte_programme=empreintes_sift, decalages_indices=decalages, scores_csv=a.scores_csv,
                    recadrages=a.recadrages_dossier, identites=a.identites, opencv=cv2.__version__, numpy=np.__version__,
                    processus=a.processus, duree_s=round(time.time() - t0),
                    date=datetime.datetime.now().isoformat(timespec="seconds"),
-                   empreinte_programme=empreinte(os.path.abspath(__file__)), empreinte_sift_top=empreinte(ST.__file__),
-                   empreinte_sift_condition_A=empreinte(SA.__file__)),
+                   empreinte_programme=empreinte(os.path.abspath(__file__)), empreinte_fonctions_sift=empreinte(ST.__file__),
+                   empreinte_points_cles=empreinte(SA.__file__)),
               open(os.path.join(a.sortie, "parametres.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("\n".join(md))
     print("écrit :", a.sortie)

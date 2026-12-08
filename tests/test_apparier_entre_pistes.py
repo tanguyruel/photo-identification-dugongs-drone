@@ -60,10 +60,10 @@ with tempfile.TemporaryDirectory() as tmp:
     idc = os.path.join(tmp, "ident.csv")
     with open(idc, "w", newline="") as f:
         w = csv.writer(f); w.writerow(["video", "piste", "animal", "vol", "source"]); w.writerows([["V1", 1, "n9", "A", ""], ["V2", 1, "n9", "B", ""], ["V3", 1, "autre", "C", ""]])
-    dA = os.path.join(tmp, "A")
-    SA.main(["--scores-csv", sc, "--recadrages-dossier", rec, "--sortie", dA, "--processus", "2", "--nb-paires", "1"])
+    sift = os.path.join(tmp, "sift")
+    SA.main(["--scores-csv", sc, "--recadrages-dossier", rec, "--sortie", sift, "--processus", "2", "--nb-paires", "1"])
     ST.PTS, ST.DES, ST.LONG = [], [], []
-    argv = ["--dossier-A", dA, "--scores-csv", sc, "--recadrages-dossier", rec, "--identites", idc, "--paires", "5",
+    argv = ["--dossiers-sift", sift, "--scores-csv", sc, "--recadrages-dossier", rec, "--identites", idc, "--paires", "5",
             "--top-inter", "5", "--processus", "2"]
 
     # --- sélection
@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
     #    l'écart de 5 s.
     a = S.argparse.Namespace(scores_csv=sc, recadrages_dossier=rec)
     images, _ = SA.construire(a)
-    p = np.load(os.path.join(dA, "paires.npz"))
+    p = np.load(os.path.join(sift, "paires.npz"))
     sel = S.selection(images, p, 5, 5.0)
     controle("sélection : 3 pistes, 5 paires chacune, toutes à 5 s ou plus d'écart",
              sorted(sel) == ["V1 p1", "V2 p1", "V3 p1"] and all(len(s["paires"]) == 5 for s in sel.values())
@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as tmp:
     controle("mêmes inliers dans les deux sens que fonctions_sift.sens_detail sur 3 paires", ok)
     par = json.load(open(os.path.join(sortie, "parametres.json"), encoding="utf-8"))
     controle("parametres.json : 100 points, départage écrit, empreintes des trois programmes",
-             par["points"] == 100 and len(par["departage"]) == 4 and all(len(par[k]) == 16 for k in ("empreinte_programme", "empreinte_sift_top", "empreinte_sift_condition_A")))
+             par["points"] == 100 and len(par["departage"]) == 4 and all(len(par[k]) == 16 for k in ("empreinte_programme", "empreinte_fonctions_sift", "empreinte_points_cles")))
     try:
         S.main(argv + ["--sortie", sortie]); refuse = False
     except SystemExit:
@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as tmp:
         S.main(argv + ["--sortie", os.path.join(tmp, "autre"), "--points", "150"]); refuse = False
     except SystemExit:
         refuse = True
-    controle("refus si --dossier-A a été calculé avec un autre nombre de points",
+    controle("refus si --dossiers-sift a été calculé avec un autre nombre de points",
              refuse and not os.path.exists(os.path.join(tmp, "autre")))
     S.main(argv + ["--sortie", os.path.join(tmp, "jamais"), "--estimer"])
     controle("--estimer n'écrit rien", not os.path.exists(os.path.join(tmp, "jamais")))
@@ -146,19 +146,19 @@ with tempfile.TemporaryDirectory() as tmp:
     for chemin, garder in ((sc12, ("V1", "V2")), (sc3, ("V3",))):
         with open(chemin, "w", newline="") as f:
             w = csv.writer(f); w.writerow(["video", "piste", "image", "temps_s", "score", "rang"]); w.writerows([l for l in notees if l[0] in garder])
-    dA12, dA3 = os.path.join(tmp, "A12"), os.path.join(tmp, "A3")
-    SA.main(["--scores-csv", sc12, "--recadrages-dossier", rec, "--sortie", dA12, "--processus", "2", "--nb-paires",
+    sift12, sift3 = os.path.join(tmp, "sift12"), os.path.join(tmp, "sift3")
+    SA.main(["--scores-csv", sc12, "--recadrages-dossier", rec, "--sortie", sift12, "--processus", "2", "--nb-paires",
              "1"])
-    SA.main(["--scores-csv", sc3, "--recadrages-dossier", rec, "--sortie", dA3, "--processus", "2", "--nb-paires", "1"])
+    SA.main(["--scores-csv", sc3, "--recadrages-dossier", rec, "--sortie", sift3, "--processus", "2", "--nb-paires", "1"])
     ST.PTS, ST.DES, ST.LONG = [], [], []
-    argv2 = ["--dossier-A", dA12, dA3, "--scores-csv", sc12, sc3, "--recadrages-dossier", rec, rec, "--identites", idc,
+    argv2 = ["--dossiers-sift", sift12, sift3, "--scores-csv", sc12, sc3, "--recadrages-dossier", rec, rec, "--identites", idc,
              "--paires", "5", "--top-inter", "5", "--processus", "2"]
     sortie2 = os.path.join(tmp, "sortie2")
     S.main(argv2 + ["--sortie", sortie2])
     controle("deux dossiers de SIFT : matrice des totaux et top inter-pistes identiques à un seul dossier",
              lire(os.path.join(sortie2, "matrice_inliers_total.csv")) == tot and lire(os.path.join(sortie2, "top20_interpistes_par_piste.csv")) == top)
     try:
-        S.main(["--dossier-A", dA, dA3, "--scores-csv", sc, sc3, "--recadrages-dossier", rec, rec, "--identites", idc, "--sortie", os.path.join(tmp, "doublon"), "--processus", "2"]); refuse = False
+        S.main(["--dossiers-sift", sift, sift3, "--scores-csv", sc, sc3, "--recadrages-dossier", rec, rec, "--identites", idc, "--sortie", os.path.join(tmp, "doublon"), "--processus", "2"]); refuse = False
     except SystemExit:
         refuse = True
     controle("refus si une même piste est dans deux dossiers de SIFT",

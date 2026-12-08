@@ -47,7 +47,7 @@ for i in "${!SIFTS[@]}"; do
 done
 OPTIONS=(); [ "${TOUTES_LES_IMAGES:-}" = 1 ] && OPTIONS=(--toutes-les-images)
 echo "--- 4. SIFT inter-pistes ($(date +%H:%M:%S))" | tee -a "$LOG"
-"$PY" -u "$CODE/4_matching/apparier_entre_pistes.py" --dossier-A "${SIFTS[@]/%//points}" --scores-csv "${TOPS[@]}" --recadrages-dossier "${SIFTS[@]/%//entrees}" --identites "$ENTREES/identites_pistes.csv" --sortie "$I" --processus 16 "${OPTIONS[@]}" < /dev/null >> "$LOG" 2>&1
+"$PY" -u "$CODE/4_matching/apparier_entre_pistes.py" --dossiers-sift "${SIFTS[@]/%//points}" --scores-csv "${TOPS[@]}" --recadrages-dossier "${SIFTS[@]/%//entrees}" --identites "$ENTREES/identites_pistes.csv" --sortie "$I" --processus 16 "${OPTIONS[@]}" < /dev/null >> "$LOG" 2>&1
 echo "--- 5. top 5 par piste ($(date +%H:%M:%S))" | tee -a "$LOG"
 "$PY" -u "$CODE/4_matching/tableau_candidates.py" --top20 "$I/top20_interpistes_par_piste.csv" --identites "$ENTREES/identites_pistes.csv" --k 5 --sortie "$T5" --ranger "${RANGER[@]}" < /dev/null >> "$LOG" 2>&1
 echo "--- 6. planches des paires ($(date +%H:%M:%S))" | tee -a "$LOG"

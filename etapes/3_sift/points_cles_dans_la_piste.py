@@ -311,7 +311,7 @@ def main(argv=None):
                        sans_recadrage={"%s|%s" % k: v for k, v in sans.items()}, scores_csv=a.scores_csv, recadrages=a.recadrages_dossier, processus=a.processus,
                    duree_s=round(time.time() - t0), date=datetime.datetime.now().isoformat(timespec="seconds"),
                    empreinte_programme=hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()[:16],
-                   empreinte_sift_top=hashlib.sha256(open(ST.__file__, "rb").read()).hexdigest()[:16]),
+                   empreinte_fonctions_sift=hashlib.sha256(open(ST.__file__, "rb").read()).hexdigest()[:16]),
               open(os.path.join(a.sortie, "parametres.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("\n".join(md))
     print("écrit :", a.sortie)
