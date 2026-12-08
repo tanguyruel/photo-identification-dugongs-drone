@@ -1,0 +1,21 @@
+# Dépendances des étapes tri, points clés et appariement (CPU) et des tests : venv ~/dugong-venv du Mac (Python 3.14.0), versions identiques au pip freeze.
+# Sur Marbec-GPU : requirements-serveur-venv_flair.txt (FLAIR) ; ce fichier-ci sert aussi à truel/venv_sift (infos_masques, SIFT).
+contourpy==1.4.0
+cycler==0.12.1
+et_xmlfile==2.0.0
+fonttools==4.66.1
+imageio-ffmpeg==0.6.0
+kiwisolver==1.5.1
+matplotlib==3.11.2
+numpy==2.5.3
+opencv-python-headless==4.10.0.84
+openpyxl==3.1.5
+packaging==26.3
+pandas==3.0.6
+pillow==12.3.0
+pyparsing==3.3.3
+python-dateutil==2.9.0.post0
+scipy==1.18.1
+six==1.17.0
+ipykernel==7.4.0
+jupyterlab==4.6.4

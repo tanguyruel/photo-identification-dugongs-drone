@@ -1,0 +1,144 @@
+"""Rôle   : rassemble les recadrages du top et note l'animal et le vol de chaque piste.
+Entrée : la liste du top, les dossiers de recadrages et, en option, les identités connues.
+Sortie : recadrages_orientes.csv du top ; identites_pistes.csv si des identités sont données.
+Usage  : python preparer_entrees_points_cles.py --top-csv CSV --recadrages D [D ...] --sortie DOSSIER
+"""
+import argparse, csv, datetime, glob, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fonctions_sift import lire_csv as lire, lire_identites   # lecteurs communs à SIFT et matching
+
+
+def cle(l):
+    """Fabrique la clé qui désigne une image.
+
+    Args:
+        l (dict): ligne avec video, piste, image.
+
+    Returns:
+        tuple: (vidéo, piste en texte, image en entier).
+    """
+    return l["video"], str(int(float(l["piste"]))), int(float(l["image"]))
+
+
+def vol(video, racine):
+    """Trouve le vol d'une vidéo, sans jamais le deviner.
+
+    Args:
+        video (str): nom de la vidéo.
+        racine (str | None): dossier des missions, où chercher si le nom n'a pas de vol.
+
+    Returns:
+        str: vol, ex. « M171 » ; "" s'il est inconnu sans racine ; arrêt si la vidéo est dans 0 ou plusieurs missions.
+    """
+    m = re.search(r"_(M\d+)$", video)
+    if m or not racine:
+        return m.group(1) if m else ""
+    trouves = glob.glob(os.path.join(glob.escape(racine), "*", "*", video))
+    if len(trouves) != 1:
+        sys.exit("STOP : %s : %s dans %s (vol non déterminé, jamais deviné)" % (video,
+                                                                                "plusieurs missions" if trouves else "aucune mission",
+                                                                                racine))
+    return (re.findall(r"_(M\d+)_", os.path.basename(os.path.dirname(trouves[0]))) or [""])[-1]
+
+
+def noms_en_double(identites, top):
+    """Repère un nom périmé du fichier d'identités : un nom sans vol, absent du top, qui peut désigner une vidéo du top
+    (0001_V contre DJI_AAAAMMJJ_0001_V, DJI_0001 contre DJI_0001_M5). Sans arrêt, sa piste deviendrait
+    « inconnu ».
+
+    Args:
+        identites (dict[str, str]): {nom de vidéo du fichier d'identités: vol noté (ex. M57), "" s'il est inconnu}.
+        top (set[str]): noms de vidéo du top (noms des dossiers FLAIR, jamais périmés).
+
+    Returns:
+        list[tuple[str, str]]: paires (nom des identités, nom du top), triées ; vide s'il n'y en a pas.
+        Une vidéo du top dont le vol (_M<n> final) diffère du vol noté n'est pas comptée : même numéro DJI, autre vol.
+    """
+    sans_vol = lambda n: re.sub(r"_M\d+$", "", n)
+    vol = lambda n: n[len(sans_vol(n)) + 1:]
+    return sorted((a, b) for a, vol_a in identites.items() if a not in top and sans_vol(a) == a for b in top
+                  if (sans_vol(b) == a or sans_vol(b).endswith("_" + a)) and not (vol_a and vol(b) and vol(b) != vol_a))
+
+
+def main(argv=None):
+    """Prépare les entrées de SIFT : recadrages_orientes.csv et identites_pistes.csv.
+
+    Args:
+        argv (list[str] | None): options (voir --help) ; None = ligne de commande.
+
+    Returns:
+        None.
+    """
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--top-csv", required=True)
+    ap.add_argument("--recadrages", required=True, nargs="+")
+    ap.add_argument("--identites-base",
+                    help="facultatif (identités déjà connues) : sans lui, aucune identité n'est écrite et le numéro de "
+                    "vol n'est pas exigé")
+    ap.add_argument("--missions-racine",
+                    help="facultatif : dossier <site>/<mission>/<vidéo> (ex. photo_id) où lire le vol des vidéos "
+                    "dont le nom n'a pas de _M<n>")
+    ap.add_argument("--sortie", required=True)
+    a = ap.parse_args(argv)
+    if os.path.exists(a.sortie):
+        sys.exit("STOP : %s existe déjà (jamais écrasé)" % a.sortie)
+    rec, entete = {}, None
+    for d in a.recadrages:
+        lignes = lire(os.path.join(d, "recadrages_orientes.csv"))
+        if not lignes:
+            sys.exit("STOP : %s/recadrages_orientes.csv est vide" % d)
+        for l in lignes:
+            for c in ("indice_image_video", "statut_orientation", "sens_fiable"):   # anciennes colonnes, que rien ne lit
+                l.pop(c, None)
+        if entete and list(lignes[0]) != entete:
+            sys.exit("STOP : les colonnes de %s/recadrages_orientes.csv diffèrent de celles du premier dossier : les recadrages "
+                     "viennent de deux versions du programme, refaire la sélection de ces vidéos" % d)
+        entete = list(lignes[0])
+        for l in lignes:
+            l = dict(l, fichier_recadrage=os.path.abspath(os.path.join(d, l["fichier_recadrage"])),
+                     fichier_masque=os.path.abspath(os.path.join(d, l["fichier_masque"])))
+            rec[cle(l)] = l     # le dernier dossier l'emporte
+    top = lire(a.top_csv)
+    manquent = sorted({cle(l) for l in top} - set(rec))
+    if manquent:
+        sys.exit("STOP : %d image(s) du top sans recadrage, dont %s" % (len(manquent), manquent[:5]))
+    garde = [rec[k] for k in sorted({cle(l) for l in top})]
+    base = lire_identites(a.identites_base) if a.identites_base else None
+    doubles = noms_en_double({l["video"]: l.get("vol", "") for l in base or []}, {l["video"] for l in top})
+    # les noms horodatés sont lus en entier ; un ancien nom coupé ferait d'une piste connue une piste « inconnu »
+    if doubles:
+        sys.exit("STOP : nom périmé dans le fichier d'identités (nom sans vol qui peut désigner une vidéo du top) : %s "
+                 "; "
+                 "y écrire le nom entier du dossier FLAIR (colonne video) ou son vol (colonne vol)" % doubles)
+    connues = {(l["video"], str(int(float(l["piste"])))) for l in base or []}
+    # [] = fichier sans aucun animal connu
+    nouvelles = sorted({(l["video"], str(int(float(l["piste"])))) for l in top} - connues) if base is not None else []
+    vols = {v: vol(v, a.missions_racine) for v, _ in nouvelles}
+    sans_vol = sorted(v for v, m in vols.items() if not m)
+    if sans_vol:     # un vol vide classerait plus tard deux pistes « même vol » (B1) à tort
+        sys.exit("STOP : vidéo(s) sans numéro de vol _M<n> dans le nom : %s" % sans_vol)
+    os.makedirs(a.sortie)
+    with open(os.path.join(a.sortie, "recadrages_orientes.csv"), "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, entete)
+        w.writeheader()
+        w.writerows(garde)
+    if base is not None:
+        with open(os.path.join(a.sortie, "identites_pistes.csv"), "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, list(base[0]) if base else ["video", "piste", "animal", "vol", "source"])
+            w.writeheader()
+            w.writerows(base)
+            for v, p in nouvelles:
+                w.writerow(dict(video=v, piste=p, animal="inconnu", vol=vols[v],
+                                source="identité non établie (ajoutée par preparer_entrees_points_cles.py le %s)"
+                                    % datetime.date.today().isoformat()))
+    json.dump(dict(top_csv=a.top_csv, recadrages=a.recadrages, identites_base=a.identites_base, frames=len(garde),
+                   pistes_nouvelles=len(nouvelles), pistes_de_base=len(base or []),
+                   date=datetime.datetime.now().isoformat(timespec="seconds")), open(os.path.join(a.sortie, "provenance.json"),
+                   "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("%d images du top, toutes avec un recadrage ; %d nouvelles pistes (animal inconnu) + %d pistes de base ; "
+          "écrit : %s" % (len(garde), len(nouvelles), len(base or []), a.sortie))
+
+
+if __name__ == "__main__":
+    main()

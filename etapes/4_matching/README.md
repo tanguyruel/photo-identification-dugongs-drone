@@ -1,0 +1,140 @@
+# Étape 4 : matching, quelles pistes montrent le même animal ?
+
+Pour chaque piste, on cherche les images d'autres pistes qui lui ressemblent le plus. Le programme classe, il ne conclut jamais « même animal » : c'est à vous de regarder. Les mots « paire candidate », « correspondance proposée » et « identité confirmée » sont définis dans le [README principal](../../README.md).
+
+| Entre | Sort |
+|---|---|
+| les images retenues par la sélection, les identités déjà connues | le top 5 de chaque piste, dans `<vidéo>/4_matching_output/` |
+
+## Lancer
+
+`main.py` affiche la commande quand les images sont prêtes et que `photo_id/identites_pistes.csv` existe :
+
+```
+bash code/etapes/4_matching/lancer_appariement.sh <sortie> <identites.csv> <vidéo> [<vidéo> ...]
+```
+
+On donne toutes les vidéos à comparer entre elles ; `main.py` y met toutes celles qui ont des images retenues. Le SIFT d'une vidéo déjà fait est réutilisé. `<sortie>` est un dossier neuf (`divers/sift_<date>`), avec le journal `sift.log`.
+
+## Comment ça marche
+
+Si deux pistes montrent le même animal, certaines de leurs images doivent partager des points-clés. Comparer toutes les images entre elles serait long, donc chaque piste est d'abord représentée par quelques images.
+
+1. On part des images retenues par la sélection (le top 10 % de chaque piste).
+2. Dans chaque piste, [SIFT](../3_sift) compare toutes ces images entre elles.
+3. On garde les 20 paires qui ont le plus de points communs, parmi celles dont les deux images sont séparées d'au moins 5 secondes. Les images de ces 20 paires représentent la piste : 40 au maximum, souvent moins car une image revient dans plusieurs paires.
+4. On compare ces images avec celles de toutes les autres pistes, sans condition de temps.
+5. Pour chaque piste, on affiche les 5 meilleures paires obtenues, classées par nombre d'inliers (le meilleur des deux sens de comparaison). Les identités connues n'entrent pas dans ce classement.
+
+Les 5 lignes d'une piste sont 5 paires d'images, pas forcément 5 pistes différentes : une même piste peut revenir plusieurs fois.
+
+Une piste qui n'a aucune paire à 5 secondes d'écart est sautée, avec un message dans le journal.
+
+### Lire le résultat
+
+Dans `<vidéo>/4_matching_output/`, un tableau par lancement, avec les pistes de la vidéo ; les anciens restent. Le tableau de toutes les pistes est dans `<sortie>/top5_interpistes/`. La colonne `categorie` dit ce que l'on sait déjà :
+
+| Valeur | Sens |
+|---|---|
+| même animal, même vol ou autre vol | deux vidéos différentes, déjà identifiées comme un même animal |
+| autre animal, même vidéo ou autre vidéo | elles sont identifiées comme deux animaux différents |
+| animal non identifié | au moins une des deux est `inconnu`. S'affiche aussi pour deux pistes d'un même animal dans une même vidéo : regarder alors `animal_piste` et `animal_autre` |
+
+Pour remplir le fichier des identités, voir [les deux fichiers à remplir](../../README.md#les-deux-fichiers-à-remplir).
+
+Le dossier `<sortie>/apparier_entre_pistes/` contient aussi les totaux par couple de pistes. Ils dépendent du nombre d'images : regarder les moyennes avant de comparer.
+
+## Voir les paires
+
+Le lanceur dessine aussi les paires, avec un trait vert par point commun. Elles sont dans `<sortie>/` :
+
+| Dossier | Une image par piste, avec |
+|---|---|
+| `planches_intra/` | ses 20 meilleures paires à 5 secondes d'écart ou plus, celles qui choisissent ses images |
+| `planches_inter/` | ses 5 meilleures paires avec d'autres pistes, avec l'animal connu de chaque côté |
+
+Chaque paire a son nombre d'inliers écrit au début de son titre. Pour refaire les dessins d'un ancien lancement :
+
+```
+python code/etapes/4_matching/planches_paires.py <sortie> [--echelle 1.0]
+```
+
+`<sortie>` est le dossier d'un lancement ; les images qu'il a comparées doivent être encore en place. Le programme refuse d'écraser des planches, et s'arrête en erreur si une paire redessinée n'a plus les inliers du tableau. Avec `--exemple image.jpg`, il écrit seulement l'image des points communs du [README principal](../../README.md#résultats) ; avec `--candidates image.jpg`, celle des paires les plus fortes entre pistes sans identité, dans un même vol et entre deux vols.
+
+## Comparer toutes les images retenues
+
+Par défaut, une piste est représentée par les images de ses 20 meilleures paires. On peut comparer à la place toutes ses images retenues :
+
+```
+TOUTES_LES_IMAGES=1 bash code/etapes/4_matching/lancer_appariement.sh <sortie> <identites.csv> <vidéo> [<vidéo> ...]
+```
+
+Essai sur 37 vidéos (49 pistes comparées, 16 cœurs), jugé sur les 7 pistes d'animaux connus et revus :
+
+| | Images des 20 meilleures paires | Toutes les images retenues |
+|---|---|---|
+| images comparées | 1 247 | 4 788 |
+| paires | 0,76 million | 11,1 millions |
+| durée de la comparaison | 1 minute | 14 minutes |
+| meilleure paire du bon animal | 7 / 7 | 7 / 7 |
+| bon animal dans le top 5 | 35 / 35 | 35 / 35 |
+| écart médian entre le bon animal et le meilleur autre animal connu (inliers) | 9 | 8 |
+
+Les meilleures paires du bon animal sont les mêmes dans les deux cas ; avec plus d'images, ce sont les paires d'autres animaux qui montent. Le réglage par défaut est donc conservé. C'est un essai sur deux animaux seulement.
+
+## Les paramètres
+
+| Nom dans le code | Valeur | Ce qu'il règle | Si on l'augmente |
+|---|---|---|---|
+| `--paires` | 20 | paires d'une même piste qui servent à choisir ses images | plus d'images comparées, calcul plus long |
+| `--ecart` | 5 s | écart de temps minimal entre les deux images d'une paire | des images plus différentes |
+| `--toutes-les-images` | désactivé | compare toutes les images retenues, et plus seulement celles des 20 paires | (voir plus haut) |
+| `--k` | 5 | nombre de paires affichées par piste | liste plus longue à relire |
+| `--processus` | 16 dans le lanceur | calculs en parallèle | plus rapide, si la machine suit |
+
+Les réglages SIFT sont ceux de l'[étape 3](../3_sift) (100 points, 7 px). Il n'y a aucun seuil « même animal » : aucun n'a été validé. On lit seulement le classement, qui peut se tromper ([résultats](../../README.md#résultats)).
+
+## Détails
+
+<details>
+<summary><b>Les fonctions : ce qui entre, ce qui sort</b></summary>
+
+| Fonction | Ce qui entre | Ce qui sort |
+|---|---|---|
+| `apparier_entre_pistes.selection` | les paires de chaque piste (étape 3) | les images qui représentent la piste |
+| `tableau_candidates.animaux` | le fichier des identités | l'animal connu de chaque piste |
+| `tableau_candidates.garder_meilleures` | le classement des paires | les 5 meilleures paires de chaque piste |
+| `tableau_candidates.construire` | ces paires et les identités | le tableau à lire |
+| `planches_paires.planche` | des paires d'images | les paires dessinées, les unes sous les autres |
+| `planches_paires.exemple` | des groupes de paires du top 5 | une image avec la plus forte de chaque groupe, pour le README |
+
+Chaque fonction a ses arguments détaillés dans le code, juste sous son nom.
+
+</details>
+
+<details>
+<summary><b>Limites et pistes d'amélioration</b></summary>
+
+Limites :
+
+- Les images qui représentent une piste peuvent se ressembler beaucoup.
+- Le classeur des vols identifie les animaux par vol et sur certaines images, pas par piste : le fichier des identités n'est sûr que là où quelqu'un a pu rattacher le nom à la piste.
+- Le classement a été jugé sur deux animaux seulement ([évaluation préliminaire](../../README.md#résultats)).
+
+Idées pour la suite, pas encore dans le code :
+
+- Comparer des groupes de pistes, et plus seulement deux pistes à la fois.
+- Vérifier que les points communs sont au même endroit du dos.
+- Prendre la moyenne des deux sens de comparaison, au lieu du meilleur.
+- Tenir compte de la distance médiane des inliers et du niveau de marquage de l'animal.
+- Utiliser un index ANNOY pour aller plus vite quand il y aura beaucoup d'images.
+- Réunir plus d'animaux connus pour mieux juger le classement.
+
+</details>
+
+<details>
+<summary><b>Littérature</b></summary>
+
+- [HotSpotter](https://github.com/Erotemic/hotspotter) (licence Apache 2.0) : un dépôt voisin, qui n'est plus maintenu. Aucun code n'en est repris, et l'article qu'il joint n'a pas été vérifié ici.
+
+</details>
