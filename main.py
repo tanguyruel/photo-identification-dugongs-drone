@@ -2,7 +2,7 @@
 """Rôle   : le seul programme à lancer : dit la prochaine étape de chaque vidéo.
 Entrée : videos_a_traiter.csv et les dossiers des vidéos (photo_id/).
 Sortie : à l'écran, les commandes et les choix à faire ; rien n'est lancé sans --executer.
-Usage  : python code/main.py [--executer]
+Usage  : python3 code/main.py [--executer]
 """
 import csv
 import datetime
@@ -191,7 +191,7 @@ def a_remplacer(fichier, v, champ, *valeurs):
     for i, (cas, valeur) in enumerate(valeurs):
         lignes += [f"        {'par' if i == 0 else 'ou'}, {cas} :",
                    f"           {ligne_csv(dict(v, **{champ: valeur}))}"]
-    return "\n".join(lignes + ["     3. enregistrer, puis relancer : python code/main.py"])
+    return "\n".join(lignes + ["     3. enregistrer, puis relancer : python3 code/main.py"])
 
 
 # ======================== ÉTAPE 1 — FLAIR (etapes/1_flair) : vidéo -> masques de chaque animal ========================
@@ -268,7 +268,7 @@ def etat(chemins, v):
                                           "points", points)
         return "OPÉRATEUR", (f"1. ouvrir dans JupyterLab le carnet {os.path.join(sortie, f'annotation_{nom}.ipynb')}\n"
                              f"     2. cliquer l'animal sur chaque image proposée, puis exécuter la 2e cellule\n"
-                             f"     3. relancer : python code/main.py (rien à changer dans main.py)")
+                             f"     3. relancer : python3 code/main.py (rien à changer dans main.py)")
     if not os.path.exists(suivie):
         return "PROBLÈME", f"étape 2 finie sans vidéo de tracking : lire {journal}"
 
@@ -554,8 +554,8 @@ def main(arguments, videos=None, identites=None):
         None.
     """
     if {"-h", "--help", "--aide"} & set(arguments):
-        print(__doc__ + "\n    python code/main.py              # à blanc : affiche, ne lance rien"
-            "\n    python code/main.py --executer   # lance aussi les sbatch")
+        print(__doc__ + "\n    python3 code/main.py              # à blanc : affiche, ne lance rien"
+            "\n    python3 code/main.py --executer   # lance aussi les sbatch")
         return
     executer = "--executer" in arguments
     chemins = charger_chemins()

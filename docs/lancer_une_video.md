@@ -1,70 +1,173 @@
-# Lancer une vidéo, commande par commande
+# Lancer une vidéo, pas à pas
 
-À taper dans un terminal de JupyterLab sur Marbec-GPU, dans l'ordre. Aux étapes ✋, c'est vous qui décidez.
+Une commande revient tout le temps : `python3 code/main.py`. **Elle ne lance rien.** Elle regarde où en est chaque vidéo et affiche ce qu'il faut faire. On recommence donc toujours la même boucle :
 
-## Préparer
+> `python3 code/main.py` → lire la ligne sous sa vidéo → faire ce qu'elle dit → recommencer
 
-Se placer dans le dossier de travail :
+| Étape | Qui travaille | Ce que ça produit |
+|---|---|---|
+| 1. Chercher les animaux | le GPU | un PDF des pistes |
+| 2. Choisir les pistes | **vous** | une case remplie |
+| 3. Suivre les animaux choisis | le GPU | une vidéo de tracking |
+| 4. Vérifier le tracking | **vous** | une case remplie |
+| 5. Valider | une commande | la vidéo validée |
+| 6. Choisir les meilleures images | le serveur | le top 10 % de chaque piste |
+| 7. Comparer | le serveur | les paires d'animaux qui se ressemblent |
+
+Les exemples ci-dessous prennent la vidéo `DJI_0042_M171` et les pistes 1 et 3. Dans les affichages, `…` remplace un texte trop long.
+
+## Avant de commencer
+
+Ouvrir un terminal dans JupyterLab : bouton **+**, puis **Terminal**. Taper les commandes une par une.
+
+Aller dans le dossier de travail :
 ```bash
 cd /marbec-data/megafauna-deep/truel/indonesia
 ```
-Prendre la dernière version du code sur GitHub :
+Prendre la dernière version du code :
 ```bash
 git -C code pull --ff-only
 ```
-Donner un nom à la vidéo (numéro et vol) et son chemin. Ces deux lignes sont à refaire dans chaque nouveau terminal :
+Donner le nom de la vidéo (numéro et vol) et le chemin du fichier. **À retaper dans chaque nouveau terminal**, sinon les commandes `tail` plus bas ne trouvent rien :
 ```bash
 NOM=DJI_0042_M171
-VIDEO=/chemin/vers/DJI_0042.MP4
+VIDEO=/chemin/complet/vers/DJI_0042.MP4
 ```
-Ajouter la vidéo au tableau, une seule fois même si on relance la commande :
+Inscrire la vidéo dans le tableau (relancer la commande ne crée pas de doublon) :
 ```bash
 grep -q "^$NOM," photo_id/videos_a_traiter.csv || echo "$NOM,$VIDEO,," >> photo_id/videos_a_traiter.csv
 ```
 
-## FLAIR : trouver et suivre les animaux
+`main.py` affiche **toutes** les vidéos du tableau. Les autres, marquées `VALIDÉE`, sont déjà faites : il ne se passe rien pour elles.
 
-Demander la suite (rien n'est lancé) :
+## 1. Chercher les animaux
+
 ```bash
 python3 code/main.py
 ```
-Copier et lancer la ligne `sbatch` affichée sous votre vidéo : FLAIR cherche les animaux et écrit un PDF des pistes.
+On lit :
+```
+DJI_0042_M171
+  COMMANDE : sbatch --job-name=flair1_DJI_0042_M171 --partition=gpu … 00:00:00 00:10:00 60 700'
+```
+**Copier toute la ligne, de `sbatch` jusqu'à la dernière apostrophe**, la coller dans le terminal, Entrée. Réponse attendue : `Submitted batch job 12345`.
 
-Suivre le calcul, jusqu'à `=== FIN NORMALE` (`Ctrl+C` pour sortir) :
+Voir si le calcul a démarré (`PD` : il attend un GPU, `R` : il tourne) :
+```bash
+squeue -u $USER
+```
+Suivre son journal jusqu'à `=== FIN NORMALE`, puis `Ctrl+C` (cela arrête l'affichage, pas le calcul) :
 ```bash
 tail -f photo_id/*/*/$NOM/1_flair_output/*etape1*.log
 ```
-✋ **Choisir les pistes.** `python3 code/main.py` donne le chemin du PDF. Dans `photo_id/videos_a_traiter.csv` (clic droit, *Open With*, *Editor*), écrire dans la case `pistes` les numéros des bonnes pistes (`1 3`), ou `aucun`. Enregistrer.
+Si `tail` répond `No such file`, le calcul n'a pas encore démarré.
 
-`python3 code/main.py`, puis lancer le `sbatch` affiché : il fabrique la vidéo de tracking.
+## 2. Choisir les pistes ✋
+
+```bash
+python3 code/main.py
+```
+On lit `OPÉRATEUR : 1. ouvrir le PDF des pistes : …/1_flair_output/DJI_0042_M171_all_masks.pdf`.
+
+1. **Ouvrir le PDF** : dans l'explorateur de gauche, `indonesia` → `photo_id` → le site → le vol → la vidéo → `1_flair_output`, puis double-clic.
+2. **Noter les numéros** des pistes qui sont bien des dugongs.
+3. **Ouvrir le tableau** : clic droit sur `photo_id/videos_a_traiter.csv` → *Open With* → *Editor*.
+4. **Remplir la 3e case** de la ligne de la vidéo, puis `Cmd+S` (ou `Ctrl+S`).
+
+```
+avant   DJI_0042_M171,/chemin/DJI_0042.MP4,,
+après   DJI_0042_M171,/chemin/DJI_0042.MP4,1 3,
+```
+Les numéros sont séparés par un **espace**, jamais par une virgule. Si aucune piste n'est bonne, écrire `aucun` et aller à [Cliquer l'animal](#cliquer-lanimal).
+
+## 3. Suivre les animaux choisis
+
+```bash
+python3 code/main.py
+```
+On lit `COMMANDE : sbatch --job-name=flair2_DJI_0042_M171 … garder 1,3'`. Copier la ligne depuis `sbatch`, coller, Entrée.
+
+Suivre jusqu'à `=== FIN NORMALE`, puis `Ctrl+C` :
 ```bash
 tail -f photo_id/*/*/$NOM/1_flair_output/*etape2*.log
 ```
 
-## Vérifier le tracking
+## 4. Vérifier le tracking ✋
 
-✋ **Regarder la vidéo**, dans un carnet *Python 3* ouvert dans `indonesia` (remplacer le nom) :
+Dans l'explorateur de gauche, ouvrir le dossier `indonesia`, puis bouton **+** → *Notebook* → **Python 3 (ipykernel)**. Coller ceci dans la cellule (avec le nom de la vidéo), puis `Maj+Entrée` :
 ```python
 import sys; sys.path.insert(0, "code/outils")
 from visionner_videos import grille
 grille(["DJI_0042_M171"])
 ```
-✋ **Donner le verdict.** `python3 code/main.py` affiche la ligne à recopier dans la case `verdict` : `valide …` si le tracking est bon, `annoter …` avec les images à reprendre sinon.
+Regarder **toute** la vidéo : le masque coloré reste-t-il sur le bon animal ?
 
-`python3 code/main.py`, puis lancer la commande `bash` affichée.
-- Après `valide` : la vidéo est validée et **les images extraites sont effacées**.
-- Après `annoter` : un carnet est créé (voir ci-dessous).
+```bash
+python3 code/main.py
+```
+On lit deux lignes proposées :
+```
+par, si le tracking est bon :
+   DJI_0042_M171,…,1 3,valide 20261208_110000
+ou, sinon, avec les images où recliquer l'animal (numéros ou m:ss) :
+   DJI_0042_M171,…,1 3,annoter 990 1:39 20261208_110000
+```
+Recopier **une** des deux dans le tableau, puis enregistrer. Le dernier nombre est le repère de la vidéo regardée : le garder tel qu'affiché. Avec `annoter`, remplacer `990 1:39` par les moments où le tracking se trompe, par exemple `0:12 1:05`.
 
-### Si on doit cliquer l'animal (`aucun` ou `annoter`)
+## 5. Valider
 
-`main.py` donne le chemin du carnet. Exécuter la 1re cellule, cliquer chaque animal sur chaque image (le même `ind_` pour le même animal), puis exécuter la 2e cellule, qui enregistre. `python3 code/main.py` donne ensuite le `sbatch` qui refait le tracking.
+```bash
+python3 code/main.py
+```
+On lit `COMMANDE : bash code/etapes/1_flair/lancer_segmentation_etape2.sh DJI_0042_M171 valider`.
 
-## Choisir les images et comparer
+Copier depuis `bash`, coller, Entrée. **Cette commande efface les images extraites de la vidéo** (la vidéo d'origine n'est pas touchée).
 
-`python3 code/main.py`, puis lancer la commande sous `SCORE :`. Elle garde les 10 % meilleures images de chaque piste.
+Après un `annoter`, la commande affichée finit par `annoter 0:12 1:05` : la lancer de la même façon, puis aller à [Cliquer l'animal](#cliquer-lanimal).
 
-`python3 code/main.py`, puis lancer la commande sous `SIFT :`. Elle compare les animaux **entre les vidéos du tableau** et écrit les meilleures paires.
+## 6. Choisir les meilleures images
 
-Si `main.py` affiche `ATTENTE`, un calcul est en cours (`squeue -u $USER`). S'il affiche `PROBLÈME`, lire le journal qu'il indique.
+```bash
+python3 code/main.py
+```
+Tout en bas, on lit `SCORE :` puis une ligne `sbatch --job-name=chaine_score …`. Copier, coller, Entrée.
+```bash
+tail -f photo_id/*/*/$NOM/2_frame_selection/chaine.log
+```
+Attendre `=== FIN NORMALE`, puis `Ctrl+C`.
 
-Pour comprendre chaque étape : [le README](../README.md#utiliser).
+## 7. Comparer
+
+```bash
+python3 code/main.py
+```
+Tout en bas, on lit `SIFT :` puis une ligne qui contient `divers/sift_<date>_<heure>`. Copier, coller, Entrée. Elle compare **les vidéos du tableau**, et seulement elles.
+
+Suivre, en remplaçant le nom du dossier par celui de la ligne copiée :
+```bash
+tail -f divers/sift_<date>_<heure>/sift.log
+```
+Les résultats sont dans ce même dossier : `planches_inter/` (les images des meilleures paires, avec leurs points communs) et `top5_interpistes/` (le tableau).
+
+## Cliquer l'animal
+
+Seulement après `aucun` (étape 2) ou `annoter` (étape 4).
+
+1. `python3 code/main.py`, puis lancer la commande affichée : elle prépare un carnet.
+2. `python3 code/main.py` donne le chemin du carnet `annotation_DJI_0042_M171.ipynb`. L'ouvrir.
+3. Exécuter la **1re cellule** (`Maj+Entrée`).
+4. Choisir l'**image**, puis l'animal (**Je clique sur** : `ind_1`, `ind_2`…), et cliquer sur son corps. Le même `ind_` désigne le même animal sur toutes les images. **annuler** retire le dernier point.
+5. Exécuter la **2e cellule** : elle enregistre. Sans elle, rien n'est gardé.
+6. `python3 code/main.py`, puis lancer le `sbatch` qui finit par `points …`. Ensuite, reprendre à l'étape 4.
+
+## Ce que veut dire l'affichage
+
+| Mot | Quoi faire |
+|---|---|
+| `COMMANDE` | copier la ligne et la lancer |
+| `OPÉRATEUR` | c'est à vous : suivre les consignes numérotées |
+| `ATTENTE` | un calcul tourne ; revenir plus tard (`squeue -u $USER`) |
+| `PROBLÈME` | lire le journal indiqué |
+| `VALIDÉE` | cette partie est faite |
+
+Pour comprendre ce que fait chaque étape : [le README](../README.md#utiliser).
