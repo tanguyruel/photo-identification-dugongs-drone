@@ -153,7 +153,11 @@ Les résultats sont dans ce même dossier : `planches_inter/` (les images des me
 
 Seulement après `aucun` (étape 2) ou `annoter` (étape 4).
 
-1. `python3 code/main.py`, puis lancer la commande affichée : elle prépare un carnet.
+1. **Après `aucun` seulement** : `python3 code/main.py` affiche un `sbatch` qui finit par `aucun`. Le lancer, puis attendre `=== FIN (carnet prêt)` (`Ctrl+C` ensuite) :
+   ```bash
+   tail -f photo_id/*/*/$NOM/1_flair_output/*etape2*.log
+   ```
+   Après `annoter`, le carnet est déjà préparé : passer au point 2.
 2. `python3 code/main.py` donne le chemin du carnet `annotation_DJI_0042_M171.ipynb`. L'ouvrir.
 3. Exécuter la **1re cellule** (`Maj+Entrée`).
 4. Choisir l'**image**, puis l'animal (**Je clique sur** : `ind_1`, `ind_2`…), et cliquer sur son corps. Le même `ind_` désigne le même animal sur toutes les images. **annuler** retire le dernier point.
