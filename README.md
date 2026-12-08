@@ -166,6 +166,8 @@ python code/main.py --executer   # lance aussi les calculs (commandes sbatch), u
 
 `code/` est ce dépôt, cloné sous ce nom dans `truel/indonesia`.
 
+Pour suivre une vidéo du début à la fin : [les commandes, une par une](docs/lancer_une_video.md).
+
 ### À savoir avant de lancer
 
 - Tout se lance depuis `truel/indonesia`, sur Marbec-GPU : les programmes y cherchent les vidéos et les résultats.
