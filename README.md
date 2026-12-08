@@ -8,15 +8,11 @@
 
 [![tests](https://github.com/tanguyruel/photo-identification-dugongs-drone/actions/workflows/tests.yml/badge.svg)](https://github.com/tanguyruel/photo-identification-dugongs-drone/actions/workflows/tests.yml)
 
-Ce dépôt rassemble les programmes qui traitent les vidéos de drone, de la détection des dugongs jusqu'à la comparaison entre animaux.
+Ce dépôt contient les programmes qui aident à retrouver un même dugong d'une vidéo de drone à l'autre.
 
-Ce qui distingue un dugong d'un autre, ce sont ses cicatrices. Elles viennent surtout des [coups de défenses entre dugongs](https://doi.org/10.1111/mms.12788), parfois aussi des bateaux, des engins de pêche ou des prédateurs. Chaque animal porte les siennes, ce qui permet de [le reconnaître](https://doi.org/10.3389/fmars.2025.1721628), même si les plus fines s'estompent avec le temps.
+Un dugong se reconnaît aux cicatrices de son dos. Elles viennent surtout des [coups de défenses entre dugongs](https://doi.org/10.1111/mms.12788), parfois des bateaux, des engins de pêche ou des prédateurs. [Chaque animal a les siennes](https://doi.org/10.3389/fmars.2025.1721628), ce qui permet de l'identifier, même si les plus fines s'estompent avec le temps.
 
-C'est sur le dos qu'on les voit : les images utiles sont celles où le dos apparaît bien.
-
-## L'objectif
-
-Retrouver un même dugong d'une vidéo à l'autre. À l'œil, sur des milliers d'images, ce serait très long. Pour chaque dugong filmé, les programmes retiennent les images où le dos apparaît le mieux, puis les comparent à celles des autres pistes et classent les plus ressemblantes. Aucun programme ne donne un nom à un dugong, ni ne conclut que deux pistes montrent le même animal : la décision revient à une personne.
+Pour chaque dugong filmé, les programmes retiennent les images où le dos apparaît le mieux, puis les comparent à celles des autres pistes et classent les plus ressemblantes. Aucun programme ne donne un nom à un dugong, ni ne conclut que deux pistes montrent le même animal : la décision revient à une personne.
 
 <details>
 <summary><b>Les mots utilisés (piste, masque, inlier, paire candidate…)</b></summary>
