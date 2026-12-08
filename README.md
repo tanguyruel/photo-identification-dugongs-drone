@@ -160,8 +160,8 @@ Un seul programme à lancer, `main.py`. Pour chaque vidéo, il regarde ce qui es
 
 ```
 cd /marbec-data/megafauna-deep/truel/indonesia
-python code/main.py              # affiche la suite, ne lance rien
-python code/main.py --executer   # lance aussi les calculs (commandes sbatch), un par un
+python3 code/main.py             # affiche la suite, ne lance rien
+python3 code/main.py--executer   # lance aussi les calculs (commandes sbatch), un par un
 ```
 
 `code/` est ce dépôt, cloné sous ce nom dans `truel/indonesia`.
