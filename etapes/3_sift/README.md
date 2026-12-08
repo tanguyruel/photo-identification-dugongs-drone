@@ -4,7 +4,7 @@ On vérifie que les marques d'un animal se retrouvent d'une image à l'autre **d
 
 | Entre | Sort |
 |---|---|
-| les images retenues par la sélection | les points communs de chaque paire d'images, des planches de contrôle |
+| les images retenues par la sélection | le nombre de points communs de chaque paire d'images, des planches de contrôle |
 
 ## Lancer
 
@@ -19,9 +19,9 @@ En sortie, dans `<vidéo>/3_sift_output/points/` :
 | Fichier | Contenu |
 |---|---|
 | `images.csv` | une ligne par image, avec son nombre de points |
-| `paires.npz` | pour chaque paire : points appariés dans les deux sens, écart en secondes |
+| `paires.npz` | pour chaque paire : nombre d'inliers et d'appariements dans les deux sens, écart en secondes |
 | `qualite_par_image.csv` | à quel point chaque image s'apparie aux autres |
-| `planches/` | les 3 meilleures paires de chaque piste, un trait par point commun |
+| `planches/` | les 3 meilleures paires de chaque piste à 5 secondes d'écart ou plus, un trait par point commun |
 | `resume.md`, `parametres.json` | résumé et réglages utilisés |
 
 ## Les paramètres
@@ -34,13 +34,15 @@ Ils sont tous dans `REGLAGES`, en tête de `fonctions_sift.py`, et l'étape 4 ut
 | `taille_max_px` (`--taille-max`) | 7 px | taille maximale d'un point | plus de points sur les reflets |
 | `contraste` | 0,02 | contraste minimal pour qu'un détail compte | moins de points |
 | `arete` | 30 | tolérance aux points posés sur une ligne | plus de points de ce type |
-| `max_cote_px` | 700 px | taille de l'image analysée | plus de détails, calcul plus long |
+| `max_cote_px` | 700 px | taille de l'image analysée (un petit recadrage est agrandi 2 fois au plus) | plus de détails, calcul plus long |
 | `erosion_part` | 1 % | bord du masque retiré | on s'éloigne du contour |
 | `flou_part` | 5 % | échelle de l'éclairage que l'on efface | on garde aussi des variations plus larges |
 | `lowe` | 0,8 | à quel point un appariement doit se détacher des autres | plus d'appariements, dont plus de faux |
 | `ransac_px` | 5 px | écart toléré entre deux points censés correspondre | plus tolérant |
 | `echelle_facteur` | 2 | changement de taille accepté entre deux images | |
 | `rotation_max_deg` | 30° | rotation acceptée entre deux images | |
+
+Un point n'est gardé que s'il est plus loin du bord du masque que sa propre taille.
 
 Les 100 points et la limite de 7 px sont les réglages retenus : avec 10 px, il y avait plus de points sur les reflets. Les autres viennent des notebooks SIFT de référence.
 

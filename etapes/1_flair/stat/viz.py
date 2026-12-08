@@ -52,8 +52,7 @@ def figure(video, piste, score, masques, recadrages, dossier_images):
 
     Returns:
         tuple: (figure matplotlib : score de chaque masque dans le temps, histogramme, masques de rang 1 et du dernier
-            du top ;
-    (rang du premier, rang du dernier du top)) ; STOP si la piste n'a aucun masque noté.
+            du top ; (rang du premier, rang du dernier du top)) ; STOP si la piste n'a aucun masque noté.
     """
     notes = [l for l in score if l["video"] == video and l["piste"] == str(piste)]
     if not notes:

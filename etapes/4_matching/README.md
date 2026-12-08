@@ -14,7 +14,7 @@ Pour chaque piste, on cherche les images d'autres pistes qui lui ressemblent le 
 bash code/etapes/4_matching/lancer_appariement.sh <sortie> <identites.csv> <vidéo> [<vidéo> ...]
 ```
 
-On donne toutes les vidéos à comparer entre elles ; `main.py` y met toutes celles qui ont des images retenues. Le SIFT d'une vidéo déjà fait est réutilisé. `<sortie>` est un dossier neuf (`divers/sift_<date>`), avec le journal `sift.log`.
+On donne toutes les vidéos à comparer entre elles ; `main.py` y met celles de `videos_a_traiter.csv` qui ont des images retenues, et seulement elles. Le SIFT d'une vidéo déjà fait est réutilisé ; le matching s'arrête s'il avait été fait avec d'autres réglages. `<sortie>` est un dossier neuf (`divers/sift_<date>`), avec le journal `sift.log`.
 
 ## Comment ça marche
 
@@ -56,7 +56,8 @@ Le lanceur dessine aussi les paires, avec un trait vert par point commun. Elles 
 Chaque paire a son nombre d'inliers écrit au début de son titre. Pour refaire les dessins d'un ancien lancement :
 
 ```
-python code/etapes/4_matching/planches_paires.py <sortie> [--echelle 1.0]
+cd /marbec-data/megafauna-deep/truel/indonesia
+../venv_sift/bin/python code/etapes/4_matching/planches_paires.py <sortie> [--echelle 1.0]
 ```
 
 `<sortie>` est le dossier d'un lancement ; les images qu'il a comparées doivent être encore en place. Le programme refuse d'écraser des planches, et s'arrête en erreur si une paire redessinée n'a plus les inliers du tableau. Avec `--exemple image.jpg`, il écrit seulement l'image des points communs du [README principal](../../README.md#résultats) ; avec `--candidates image.jpg`, celle des paires les plus fortes entre pistes sans identité, dans un même vol et entre deux vols.

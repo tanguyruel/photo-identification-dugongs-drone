@@ -33,6 +33,8 @@ On regarde uniquement la silhouette trouvée par FLAIR, en 1 920 px. Une image q
 | il n'y avait pas de masque à l'image d'avant | on ne peut pas vérifier | 54 | 56 018 |
 | la piste est celle d'un petit | on n'identifie pas les jeunes | 8 190 | 47 828 |
 
+La tête est repérée par deux indices : l'étranglement avant la queue et la largeur des deux bouts. S'ils ne désignent pas le même bout, ou si le premier est trop faible (`ECART_MIN`), on considère qu'on ne sait pas.
+
 La raison de chaque image est notée dans `seuils/tous_les_masques_avec_raison.csv`.
 
 Un petit est repéré d'après la taille de ses masques : sa piste est, en longueur médiane, nettement plus courte que la plus grande de la vidéo.
@@ -53,7 +55,7 @@ Le 2 % du bord a été fixé avant de voir les résultats. Pour les petits, 0,75
 
 ### 2. On recadre l'animal
 
-On le découpe dans l'image 4K, on le tourne pour que la tête soit à droite et on coupe la queue. C'est exactement l'image sur laquelle FLAIR avait fait le masque. Rien n'est écarté ici.
+On le découpe dans l'image 4K, on le tourne pour que la tête soit à droite et on coupe la queue. L'image 4K est relue avec la même commande ffmpeg que FLAIR : c'est bien celle du masque. Rien n'est écarté ici.
 
 | Nom dans le code | Valeur | Ce qu'il règle | Si on l'augmente | Fichier |
 |---|---|---|---|---|
@@ -63,7 +65,7 @@ On le découpe dans l'image 4K, on le tourne pour que la tête soit à droite et
 
 ### 3. On écarte les reflets
 
-Le recadrage 4K est d'abord ramené à 400 px de long, pour que toutes les images soient comparables. C'est sur cette version qu'on mesure les reflets et les 4 critères, dans la zone du dos : de 10 à 90 % de la longueur, sans les bords ni les nageoires. Si 8 % de cette zone ou plus est blanche à cause du soleil, on écarte l'image.
+Le recadrage 4K est d'abord ramené à 400 px de long, pour que toutes les images soient comparables. C'est sur cette version qu'on mesure les reflets, la profondeur, la netteté et le contraste, dans la zone du dos : de 10 à 90 % de la longueur, sans les bords ni les nageoires. La solidité, elle, porte sur la silhouette entière du corps, nageoires retirées. Si 8 % de la zone du dos ou plus est blanche à cause du soleil, on écarte l'image.
 
 Sur les 38 vidéos (47 828 images après les seuils), 3 669 images partent ainsi. 111 autres ne sont pas notées, car le recadrage ou une mesure est impossible. Il en reste 44 048.
 
@@ -74,6 +76,7 @@ Sur les 38 vidéos (47 828 images après les seuils), 3 669 images partent ainsi
 | `ZONES` | 10 à 90 %, marge de 10 % | la zone du dos | | `forme_masques.py` |
 | `SEUIL_SATURE` | 240 sur 255 | à partir de quand un pixel est un reflet | on détecte moins de reflets | `mesures_zone.py` |
 | `RAYON_HALO` | 2 px (à 400 px de long) | pixels voisins d'un reflet, laissés hors des 4 critères | on écarte plus de pixels | `mesures_zone.py` |
+| `PART_FOND` | 5 % de la longueur | éclairage lent retiré avant de mesurer netteté et contraste | on garde aussi des variations plus larges | `mesures_zone.py` |
 | `ZONE_MIN` | 500 px | surface minimale du dos pour pouvoir mesurer | plus d'images sans mesure | `mesures_zone.py` |
 | `--reflets-max` | 8 % | part de reflets tolérée sur le dos | on garde plus d'images à reflets | `lancer_selection.sh` |
 

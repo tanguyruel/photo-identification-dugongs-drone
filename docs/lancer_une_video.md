@@ -33,6 +33,8 @@ Donner le nom de la vidéo (numéro et vol) et le chemin du fichier. **À retape
 NOM=DJI_0042_M171
 VIDEO=/chemin/complet/vers/DJI_0042.MP4
 ```
+Les vidéos du projet sont dans `/marbec-data/megafauna-deep/indonesia/Data/MAN/` (on les lit, on n'y écrit rien). `indonesia/data/man/` n'est pas une copie : il ne contient que des raccourcis vers certaines d'entre elles.
+
 Inscrire la vidéo dans le tableau (relancer la commande ne crée pas de doublon) :
 ```bash
 grep -q "^$NOM," photo_id/videos_a_traiter.csv || echo "$NOM,$VIDEO,," >> photo_id/videos_a_traiter.csv
@@ -71,7 +73,7 @@ On lit `OPÉRATEUR : 1. ouvrir le PDF des pistes : …/1_flair_output/DJI_0042_M
 
 1. **Ouvrir le PDF** : dans l'explorateur de gauche, `indonesia` → `photo_id` → le site → le vol → la vidéo → `1_flair_output`, puis double-clic.
 2. **Noter les numéros** des pistes qui sont bien des dugongs.
-3. **Ouvrir le tableau** : clic droit sur `photo_id/videos_a_traiter.csv` → *Open With* → *Editor*.
+3. **Ouvrir le tableau** : clic droit sur `photo_id/videos_a_traiter.csv` → *Open With* → *Editor*. Pas en affichage tableau : une colonne ajoutée par mégarde arrête `main.py`.
 4. **Remplir la 3e case** de la ligne de la vidéo, puis `Cmd+S` (ou `Ctrl+S`).
 
 ```
@@ -160,7 +162,7 @@ Seulement après `aucun` (étape 2) ou `annoter` (étape 4).
    Après `annoter`, le carnet est déjà préparé : passer au point 2.
 2. `python3 code/main.py` donne le chemin du carnet `annotation_DJI_0042_M171.ipynb`. L'ouvrir.
 3. Exécuter la **1re cellule** (`Maj+Entrée`).
-4. Choisir l'**image**, puis l'animal (**Je clique sur** : `ind_1`, `ind_2`…), et cliquer sur son corps. Le même `ind_` désigne le même animal sur toutes les images. **annuler** retire le dernier point.
+4. Choisir l'**image**, puis l'animal (**Je clique sur** : `ind_1`, `ind_2`…), et cliquer sur son corps. Le même `ind_` désigne le même animal sur toutes les images ; **+ individu** en ajoute un troisième. **annuler** retire le dernier point.
 5. Exécuter la **2e cellule** : elle enregistre. Sans elle, rien n'est gardé.
 6. `python3 code/main.py`, puis lancer le `sbatch` qui finit par `points …`. Ensuite, reprendre à l'étape 4.
 

@@ -3,6 +3,7 @@
 """label.py : les objets point, boîte et individu du moteur d'annotation SAMannot (copie, seules ces descriptions sont ajoutées)."""
 import numpy as np
 class PPoint:
+    """Un clic sur une image : « ici » ou « pas ici »."""
     def __init__(self,x,y,pt_type,idx):
         """Crée un point cliqué sur une image.
 
@@ -19,6 +20,7 @@ class PPoint:
         self.pt_type = pt_type
         self.idx = idx
 class PBox:
+    """Une boîte tracée sur une image (nous n'en utilisons pas)."""
     def __init__(self,fx,fy,x,y,pt_type,idx):
         """Crée une boîte tracée sur une image.
 
@@ -38,6 +40,7 @@ class PBox:
         self.pt_type = pt_type
         self.idx = idx
 class Label:
+    """Un individu annoté, avec ses points et ses boîtes."""
     def __init__(self, name, col=None):
         """Crée un individu sans point ni boîte.
 
@@ -159,6 +162,7 @@ class Label:
         """
         return { 'name': self.name, 'color': self.col,'pts': self.pts,'features': self.features,}
 class Label_Handler:
+    """Crée les individus et leur donne une couleur."""
     def __init__(self):
         """Crée le gestionnaire d'individus et sa palette de couleurs.
 

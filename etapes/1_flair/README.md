@@ -41,7 +41,7 @@ Les trois premières lignes sont dans `main.py` (`REGLAGES_ETAPE1`), les autres 
 | Nom dans le code | Valeur | Ce qu'il règle | Si on l'augmente |
 |---|---|---|---|
 | début, fin | 0 à 10 min | extrait de la vidéo analysé | plus long à calculer |
-| `min_mask_length` | 60 px | taille minimale d'un animal (sur 1 920 px) | on rate les animaux lointains |
+| `min_mask_length` | 60 px | taille minimale d'un animal : largeur et hauteur de sa boîte, sur 1 920 px | on rate les animaux lointains |
 | `max_mask_length` | 700 px | taille maximale | on accepte des objets plus grands |
 | `run_every_n_frames` | 10 | on détecte une fois par seconde ; ne pas changer | |
 | `clip_confidence` | 0,95 | score CLIP minimal pour garder une boîte « dugong » | moins de fausses pistes, plus d'oublis |
@@ -49,13 +49,13 @@ Les trois premières lignes sont dans `main.py` (`REGLAGES_ETAPE1`), les autres 
 | `window_length` | 3 | longueur de chaque fenêtre de tracking, en secondes | plus de mémoire utilisée |
 | `points_per_side` | 32 | finesse de la détection | plus de masques proposés, plus lent |
 | `pred_iou_thresh`, `stability_score_thresh` | 0,7 et 0,92 | qualité minimale d'un masque proposé | moins de masques |
-| `box_nms_thresh` | 0,3 | quand deux boîtes qui se recouvrent sont fusionnées | on garde plus de doublons |
+| `box_nms_thresh` | 0,3 | recouvrement au-delà duquel une des deux boîtes proposées est supprimée | on garde plus de doublons |
 
 Le score CLIP est réparti entre les phrases qu'on lui donne : 0,95 ne veut pas dire 95 % de chances que ce soit un dugong.
 
 ### Les options à ajouter à la main
 
-`main.py` lance FLAIR avec les réglages ci-dessus. Pour en changer un, on lance soi-même l'étape 1, avec l'option à la fin :
+`main.py` lance FLAIR avec les réglages ci-dessus. Pour en changer un, on reprend la ligne `sbatch` qu'il affiche et on ajoute l'option à la fin de la commande qu'elle contient (avant la dernière apostrophe) :
 
 ```
 bash lancer_segmentation_etape1.sh <nom> <vidéo> 00:00:00 00:10:00 60 700 --garder_non_confirmees
@@ -142,9 +142,11 @@ Tout va dans le dossier `1_flair_output/` de la vidéo : images extraites, carne
 Le récapitulatif a une ligne par vidéo : la qualité de la vidéo, les temps de calcul, le nombre de pistes proposées et gardées, les images où deux pistes se chevauchent (IoU > 0,5, seuil provisoire), la présence d'une mère avec son petit, le vol (zone, date, drone), l'annotation manuelle et la cohérence entre les deux. Trois colonnes se remplissent à la main et sont conservées quand la ligne est refaite : `laura_nb_individus_identifies`, `laura_id_dugong` et `remarque`. Tous les tableaux produits sont en CSV ; seul le classeur des vols est lu en `.xlsx`.
 
 ```
-S=<dossier de la vidéo>/2_frame_selection
-python stat/viz.py --score $S/score/scores_simples.csv --recadrages $S/recadrages/recadrages_orientes.csv \
-       --masques $S/seuils/tous_les_masques_avec_raison.csv --video NOM --sortie figures/
+cd /marbec-data/megafauna-deep/truel/indonesia
+S=photo_id/<site>/<mission>/<vidéo>/2_frame_selection
+../venv_sift/bin/python code/etapes/1_flair/stat/viz.py --score $S/score/scores_simples.csv \
+       --recadrages $S/recadrages/recadrages_orientes.csv --masques $S/seuils/tous_les_masques_avec_raison.csv \
+       --video <vidéo> --sortie divers/figures_<vidéo>
 ```
 
 </details>

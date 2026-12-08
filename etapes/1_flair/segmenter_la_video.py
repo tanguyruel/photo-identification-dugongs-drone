@@ -327,7 +327,7 @@ def setup_device(preference='auto'):
     """Choisit le matériel de calcul.
 
     Args:
-        preference (str): "auto" (cuda, sinon mps, sinon cpu), ou "cuda", "mps", "cpu".
+        preference (str): "auto" = cuda, sinon mps, sinon cpu ; toute autre valeur donne cpu.
 
     Returns:
         torch.device: le matériel choisi.
@@ -969,6 +969,7 @@ if args.etape == 1:
         for j, p in enumerate(probs):  # diagnostic : toutes les probabilités, boîtes gardées ou non
             diag_clip.append((i, j, *bboxes[j], *[round(float(x), 4) for x in p]))
 
+        # « shark_probs » : nom gardé de FLAIR ; ici, les probabilités des phrases cibles (dugong)
         shark_probs = [p[clip_correct] for p in probs]
         if somme_cibles:  # une seule valeur par boîte, la somme des probabilités des phrases cibles
             shark_probs = [[sum(p)] for p in shark_probs]

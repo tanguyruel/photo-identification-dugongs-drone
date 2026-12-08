@@ -1,7 +1,7 @@
 """Rôle   : fabrique le carnet JupyterLab où l'opérateur clique chaque animal.
 Entrée : le nom de la vidéo et, au choix, les images à proposer (numéros ou m:ss).
 Sortie : annotation_<nom>.ipynb ; une fois rempli, il écrit points_<nom>.json.
-Usage  : python creer_annotation.py <nom> [images ...] (lancé par l'étape 2 de FLAIR)
+Usage  : python creer_annotation.py <nom> [images ... | hasard[=graine]] (lancé par l'étape 2 de FLAIR)
 """
 import os
 import sys

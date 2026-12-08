@@ -12,17 +12,18 @@ Ce dépôt rassemble les programmes qui traitent les vidéos de drone, de la dé
 
 Ce qui distingue un dugong d'un autre, ce sont ses cicatrices. Elles viennent surtout des [coups de défenses entre dugongs](https://doi.org/10.1111/mms.12788), parfois aussi des bateaux, des engins de pêche ou des prédateurs. Chaque animal porte les siennes, ce qui permet de [le reconnaître](https://doi.org/10.3389/fmars.2025.1721628), même si les plus fines s'estompent avec le temps.
 
-C'est sur le dos qu'on les voit. Pour chaque dugong filmé, les programmes retiennent donc les images où le dos apparaît le mieux, puis les comparent à celles des autres pistes pour proposer celles qui pourraient montrer le même individu. La décision finale revient toujours à une personne.
+C'est sur le dos qu'on les voit : les images utiles sont celles où le dos apparaît bien.
 
 ## L'objectif
 
-Retrouver un même dugong d'une vidéo à l'autre. À l'œil, sur des milliers d'images, ce serait très long : le code fait le tri et classe les images les plus ressemblantes. Il ne décide pas pour autant : aucun programme ne donne un nom à un dugong, ni ne conclut que deux pistes montrent le même animal.
+Retrouver un même dugong d'une vidéo à l'autre. À l'œil, sur des milliers d'images, ce serait très long. Pour chaque dugong filmé, les programmes retiennent les images où le dos apparaît le mieux, puis les comparent à celles des autres pistes et classent les plus ressemblantes. Aucun programme ne donne un nom à un dugong, ni ne conclut que deux pistes montrent le même animal : la décision revient à une personne.
 
 <details>
 <summary><b>Les mots utilisés (piste, masque, inlier, paire candidate…)</b></summary>
 
 | Mot | Sens |
 |---|---|
+| FLAIR | la méthode de détection reprise pour l'étape 1 : SAM 2 découpe et suit les animaux, CLIP reconnaît le dugong |
 | tracking | retrouver le même animal d'une image à la suivante |
 | piste | un animal suivi dans une vidéo. Son numéro ne vaut que dans cette vidéo, et un même animal peut avoir plusieurs pistes |
 | masque | la silhouette de l'animal sur une image |
@@ -164,7 +165,13 @@ python3 code/main.py             # affiche la suite, ne lance rien
 python3 code/main.py --executer  # lance aussi les calculs (commandes sbatch), un par un
 ```
 
-`code/` est ce dépôt, cloné sous ce nom dans `truel/indonesia`.
+`code/` est ce dépôt, cloné sous ce nom dans `truel/indonesia` et mis à jour avec `git pull` :
+
+```
+git clone https://github.com/tanguyruel/photo-identification-dugongs-drone.git code
+```
+
+Le dossier qui contient `indonesia/` se change avec la variable `PHOTOID_TRUEL`.
 
 Pour suivre une vidéo du début à la fin : [les commandes, une par une](docs/lancer_une_video.md).
 
@@ -172,8 +179,8 @@ Pour suivre une vidéo du début à la fin : [les commandes, une par une](docs/l
 
 - Tout se lance depuis `truel/indonesia`, sur Marbec-GPU : les programmes y cherchent les vidéos et les résultats.
 - FLAIR a son propre environnement Python (`venv_flair`), les autres étapes utilisent `venv_sift` (voir [Installer](#installer)).
-- La sélection, SIFT et le matching n'écrasent aucun résultat : ils refusent un dossier qui existe déjà, ou mettent l'ancien de côté (`_ancien_<date>`). Relancer l'étape 2 de FLAIR et elle remplace ses masques gardés et sa vidéo de tracking.
-- Valider le tracking efface les images extraites de la vidéo (la vidéo d'origine n'est jamais touchée). Cette commande se tape à la main.
+- La sélection, SIFT et le matching n'écrasent aucun résultat : ils refusent un dossier qui existe déjà, ou mettent l'ancien de côté (`_ancien_<date>`). En revanche, relancer l'étape 2 de FLAIR remplace ses masques gardés et sa vidéo de tracking.
+- Valider le tracking efface les images extraites de la vidéo (la vidéo d'origine n'est jamais touchée) : on ne peut plus cliquer l'animal sans refaire l'étape 1 de FLAIR. Cette commande se tape à la main.
 
 ### Les deux fichiers à remplir
 
@@ -218,16 +225,6 @@ DJI_0042_M171,data/man/sangihe/NOM_DU_VOL/DJI_0042.MP4,,
 Ce fichier ne change pas le classement des paires, il sert seulement à les commenter ([matching](etapes/4_matching/README.md#lire-le-résultat)). Si l'on ajoute une identité trouvée grâce au matching, le dire dans `source` : elle ne peut plus servir à juger le programme. Ajouter une identité ne met à jour aucun tableau : `main.py` ne relance le matching que pour une nouvelle vidéo, sinon on lance [lancer_appariement.sh](etapes/4_matching) à la main, vers un dossier neuf.
 
 Quand il attend un choix, `main.py` affiche la ligne à changer et ce qu'il faut y écrire. Le REPÈRE date la vidéo de tracking regardée : sans le bon, le verdict est ignoré, car valider efface des images.
-
-### Le parcours d'une vidéo
-
-1. FLAIR étape 1 produit un PDF des pistes.
-2. **Vous** choisissez les pistes. Si aucune n'est bonne (`aucun`), vous cliquez l'animal dans le carnet indiqué.
-3. FLAIR étape 2 produit la vidéo de tracking.
-4. **Vous** la regardez et donnez le verdict. Pour en voir plusieurs côte à côte, voir [FLAIR](etapes/1_flair).
-5. Vous validez (commande à taper à la main), puis viennent la sélection d'images, SIFT et la comparaison des pistes.
-
-> Avant de valider : la commande efface les images extraites de la vidéo. On ne peut plus cliquer l'animal sans refaire l'étape 1 de FLAIR.
 
 ### Ce que `main.py` affiche
 
@@ -285,7 +282,7 @@ Côté données, chaque vidéo a son dossier, avec un sous-dossier par étape.
 ```
 indonesia/
 ├── code/                          ce dépôt
-├── data/man/<site>/<mission>/     les vidéos (MP4)
+├── data/man/<site>/<mission>/     les vidéos (MP4), ou des raccourcis vers elles
 ├── photo_id/
 │   ├── videos_a_traiter.csv
 │   ├── identites_pistes.csv
@@ -300,11 +297,11 @@ indonesia/
 
 Seul le matching compare des vidéos entre elles. Le tableau de toutes les pistes et les fichiers de calcul sont dans `divers/sift_<date>/`.
 
-Sur le serveur, le dépôt est cloné comme `truel/indonesia/code` (`git clone https://github.com/tanguyruel/photo-identification-dugongs-drone.git code`) et mis à jour avec `git pull`. La racine des données se change avec la variable `PHOTOID_TRUEL`.
-
 </details>
 
 ## Les données
+
+Pour traiter une vidéo, il faut son fichier MP4 (celles du projet sont en 4K) et les poids de SAM 2. Le classeur des vols, s'il est là, complète le récapitulatif.
 
 Les vidéos, les masques et les résultats ne sont pas dans le dépôt : ils sont trop lourds pour Git et restent sur le serveur. Seules les images d'illustration de ce README viennent des vraies vidéos. Les tests fabriquent leurs propres petites images.
 
@@ -333,7 +330,7 @@ Après une modification, on lance :
 bash tests/tester_tout.sh
 ```
 
-Les programmes sont rejoués sur de petites images dessinées exprès, dont on connaît la bonne réponse. Si tout affiche `OK`, la modification n'a rien cassé. Cela prend une minute et demie, ne touche pas aux vraies données, et GitHub le refait à chaque envoi.
+Les programmes sont rejoués sur de petites images dessinées exprès, dont on connaît la bonne réponse. Si tout affiche `OK`, ce que les tests couvrent marche encore (FLAIR, qui demande un GPU, n'est pas testé). Cela prend une minute et demie, ne touche pas aux vraies données, et GitHub le refait à chaque envoi.
 
 ## Remerciements
 
