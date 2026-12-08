@@ -130,7 +130,7 @@ Pour situer ces chiffres :
 
 ![Paires les plus fortes entre des animaux non identifiés](docs/images/paires_candidates.jpg)
 
-Ce ne sont **pas des identités** : personne n'a encore confirmé ces paires. Le classeur des vols ne nomme aucun animal du vol M155 ; pour le vol M111, il en nomme un, dans une autre vidéo qui n'a pas été traitée. La suite est de montrer ces paires à une personne qui connaît les animaux. Une identité confirmée grâce au programme ne pourra plus servir à le juger.
+Ce ne sont **pas des identités** : personne n'a encore confirmé ces paires.
 
 ## État actuel du projet
 
