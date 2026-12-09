@@ -42,7 +42,7 @@ def nom_complet(court):
         return court
     sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
     import chemins
-    noms = {d.split(os.sep)[-2] for d in chemins.dossiers_flair()}
+    noms = {chemins.nom_depuis_dossier(d) for d in chemins.dossiers_flair()}
     trouves = sorted(n for n in noms if n == court or n.endswith("_" + court))
     if len(trouves) != 1:
         sys.exit(f"STOP : {len(trouves)} dossier(s) FLAIR pour « {court} » ({', '.join(trouves)}) : donner le nom "

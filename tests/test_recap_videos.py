@@ -3,7 +3,7 @@ Entrée : une fausse arborescence et un faux classeur, créés par le test.
 Sortie : « OK » ; arrêt au premier contrôle raté.
 Usage  : python tests/test_recap_videos.py
 """
-import contextlib, csv, io, os, sys, tempfile
+import contextlib, csv, io, json, os, sys, tempfile
 
 from openpyxl import Workbook
 
@@ -13,7 +13,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import recap_videos as M
 
 mission = "MAN_MIN3_BUKIDE1_M151_F2_2026_F"
-os.makedirs(M.chemins.flair("DJI_0001_M151", f"data/man/sangihe/{mission}/DJI_0001.MP4"))
+laura = f"/laura/Sangihe-island-monitoring/Scientific/20260508/Bukide/{mission}/DJI_0001.MP4"   # le vol vient du chemin de Laura
+os.makedirs(M.chemins.flair("DJI_0001_M151", laura))      # photo_id/sangihe/20260508_DJI_0001_M151/1_flair_output
+with open(os.path.join(M.chemins.flair("DJI_0001_M151"), "temps_DJI_0001_M151.json"), "w") as f:
+    json.dump({"video": laura}, f)
 os.makedirs(M.chemins.DONNEES)
 wb = Workbook()
 vols = wb.active
@@ -23,7 +26,7 @@ vols.append(["Flight_id", "Drone_type", "Glare", "Directory_scientific"])
 vols.append([mission, "Mini 3", "Low", "Scientific/20260508/Bukide"])
 videos = wb.create_sheet("Sangihe_videos_with_dugongs")
 videos.append(["Flight_id", "Video_id", "quality_check", "nb_individuals", "same_individual_tracked_in_other_flight"])
-videos.append([mission, "", "yes", 2, "M6"])
+videos.append([mission, "DJI_0001", "yes", 2, "M6"])
 wb.save(M.chemins.CLASSEURS["sangihe"])
 
 
@@ -40,7 +43,8 @@ def ligne():
     return lignes[0]
 
 
-l = ligne()      # sans temps_<nom>.json la vidéo n'a pas de nom de fichier : la ligne du classeur est celle sans Video_id
+l = ligne()      # le nom du vol est lu dans le chemin de Laura (temps_<nom>.json), puis retrouvé dans son classeur
+assert (l["mission"], l["site"]) == (mission, "sangihe"), l
 assert (l["zone"], l["date_vol"], l["drone"], l["laura_reflets"]) == ("Bukide", "2026-05-08", "Mini 3", "Low"), l
 assert (l["laura_nb_individus"], l["laura_meme_individu_autre_vol"], l["remarque"]) == ("2", "M6", ""), l
 

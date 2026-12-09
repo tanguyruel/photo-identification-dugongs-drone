@@ -9,7 +9,7 @@ import json
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-import chemins  # arborescence par mission : config/chemins.py
+import chemins  # arborescence par date : config/chemins.py
 
 NOM_VIDEO = sys.argv[1]
 DOSSIER = chemins.flair(NOM_VIDEO)                    # 1_flair_output (temps_<nom>.json)
@@ -103,7 +103,7 @@ import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
 import sys
 sys.path.insert(0, __CONFIG__)                      # dossier config/ (chemin absolu écrit à la création du carnet : __file__ n'existe pas dans un carnet)
-import chemins  # arborescence par mission : config/chemins.py
+import chemins  # arborescence par date : config/chemins.py
 
 NOM_VIDEO = __NOM__
 DOSSIER = chemins.flair(NOM_VIDEO)   # 1_flair_output de la vidéo : la cellule 2 y écrit points_<nom>.json

@@ -202,9 +202,9 @@ import chemins
 import seuils_absolus_masques as S
 with tempfile.TemporaryDirectory() as r:
     ancienne, chemins.RACINE = chemins.RACINE, r
-    for mission, nom in (("M1", "DJI_20251105123244_0001_V"), ("M2", "DJI_0507"), ("M3", "X_0003_V"),
-                         ("M4", "Y_0003_V")):
-        os.makedirs(os.path.join(r, "photo_id", "site", mission, nom, chemins.ETAPES["flair"]))
+    for date, nom in (("20251105", "DJI_20251105123244_0001_V"), ("20251106", "DJI_0507"), ("20251107", "X_0003_V"),
+                      ("20251108", "Y_0003_V")):
+        os.makedirs(os.path.join(r, "photo_id", "site", date + "_" + nom, chemins.ETAPES["flair"]))
     assert S.nom_complet("0001_V") == "DJI_20251105123244_0001_V" and S.nom_complet("DJI_0507") == "DJI_0507" and S.nom_complet("DJI_0042_M171") == "DJI_0042_M171"
     for court in ("0003_V", "DJI_9999"):                                  # 2 dossiers possibles, puis aucun
         try:

@@ -33,7 +33,7 @@ Donner le nom de la vidéo (numéro et vol) et le chemin du fichier. **À retape
 NOM=DJI_0042_M171
 VIDEO=/chemin/complet/vers/DJI_0042.MP4
 ```
-Les vidéos du projet sont dans `/marbec-data/megafauna-deep/indonesia/Data/MAN/` (on les lit, on n'y écrit rien). `indonesia/data/man/` n'est pas une copie : il ne contient que des raccourcis vers certaines d'entre elles.
+Les vidéos du projet sont dans `/marbec-data/megafauna-deep/indonesia/Data/MAN/` (on les lit, on n'y écrit rien). Le chemin doit contenir `Scientific/AAAAMMJJ` : cette date devient le début du nom du dossier de résultats (`photo_id/<site>/AAAAMMJJ_<vidéo>`).
 
 Inscrire la vidéo dans le tableau (relancer la commande ne crée pas de doublon) :
 ```bash

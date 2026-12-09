@@ -186,7 +186,7 @@ Ils sont dans `photo_id/`, hors du dépôt : on les modifie sans toucher au code
 
 ```
 video,chemin,pistes,verdict
-DJI_0042_M171,data/man/sangihe/NOM_DU_VOL/DJI_0042.MP4,,
+DJI_0042_M171,/marbec-data/megafauna-deep/indonesia/Data/MAN/Sangihe-island-monitoring/Scientific/20260508/Bukide/NOM_DU_VOL/DJI_0042.MP4,,
 ```
 
 | Colonne | À écrire | Ce que `main.py` en fait |
@@ -278,12 +278,12 @@ Côté données, chaque vidéo a son dossier, avec un sous-dossier par étape.
 ```
 indonesia/
 ├── code/                          ce dépôt
-├── data/man/<site>/<mission>/     les vidéos (MP4), ou des raccourcis vers elles
+├── data/man/                      les classeurs de Laura ; les vidéos restent chez elle (Data/MAN), jamais touchées
 ├── photo_id/
 │   ├── videos_a_traiter.csv
 │   ├── identites_pistes.csv
 │   ├── recap_videos.csv
-│   └── <site>/<mission>/<vidéo>/
+│   └── <site>/<date>_<vidéo>/     date du vol (AAAAMMJJ, lue dans Scientific/AAAAMMJJ chez Laura) + nom de la vidéo
 │       ├── 1_flair_output/        masques, PDF, vidéo de tracking
 │       ├── 2_frame_selection/     images retenues, recadrages
 │       ├── 3_sift_output/         points communs dans chaque piste

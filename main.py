@@ -20,7 +20,7 @@ sys.dont_write_bytecode = True   # importer chemins.py ne doit rien écrire à c
 
 # L'OPÉRATEUR remplit un fichier HORS DU DÉPÔT, photo_id/videos_a_traiter.csv (chemins.VIDEOS_REL), une ligne par vidéo :
 #   video   : nom unique « numéro_vol » (lettres, chiffres, _ ou -), ex. DJI_0042_M171
-#   chemin  : fichier vidéo, relatif à truel/indonesia (ou absolu)
+#   chemin  : fichier vidéo chez Laura (Data/MAN/.../Scientific/AAAAMMJJ/...), relatif à truel/indonesia ou absolu
 #   pistes  : vide = pas encore choisi ; « 2 5 » = numéros des pistes gardées (lus dans le PDF) ;
 #             « aucun » = aucune piste bonne : on cliquera l'animal dans un carnet
 #   verdict : vide = vidéo de tracking pas encore regardée ; sinon recopier la ligne proposée par le programme :

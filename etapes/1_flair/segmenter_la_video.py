@@ -36,7 +36,7 @@ from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
 import urllib.request
 from transformers import CLIPProcessor, CLIPModel
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config"))
-import chemins  # arborescence par mission : config/chemins.py
+import chemins  # arborescence par date : config/chemins.py
 
 
 # =====================================================================================================
@@ -205,7 +205,7 @@ grille_png = f"grille_{NOM}.png"  # remplace le plt.show() de la cellule 20
 clip_boites_dir = f"clip_boites_{NOM}"  # remplace le plt.show() de la cellule 28
 
 # Dossier de travail (remplace les cellules 1 et 2, qui montaient Google Drive) : un sous-dossier par vidéo
-RUN = chemins.flair(NOM, VIDEO if args.etape == 1 else None)  # <mission>/<nom>/1_flair_output
+RUN = chemins.flair(NOM, VIDEO if args.etape == 1 else None)  # <date>_<nom>/1_flair_output
 os.makedirs(RUN, exist_ok=True)
 os.chdir(RUN)
 print("dossier de travail :", os.getcwd())

@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "config"))
-import chemins  # arborescence par mission : config/chemins.py
+import chemins  # arborescence par date : config/chemins.py
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "2_frame_selection"))
 from forme_masques import lire_pistes, pistes_petites  # le même calcul des petits que la sélection
 
@@ -152,13 +152,15 @@ def ligne_video(nom):
         None ; écrit recap_<nom>.csv dans le dossier de la vidéo et met à jour recap_videos.csv.
     """
     D = chemins.flair(nom)
-    site, mission = chemins.trouver(nom)
-    L = {"nom_traitement": nom, "site": site, "mission": mission}
+    site, _date = chemins.trouver(nom)
+    L = {"nom_traitement": nom, "site": site}
 
     # --- la vidéo d'entrée ---
     # début et cadence de l'extrait
     temps = json.load(open(os.path.join(D, f"temps_{nom}.json"))) if os.path.exists(os.path.join(D, f"temps_{nom}.json")) else {}
     video = chemins.video_d_origine(nom)
+    mission = chemins.mission(video) if video else ""     # nom du vol chez Laura, pour son classeur
+    L["mission"] = mission
     L["video"] = os.path.splitext(os.path.basename(video))[0] if video else ""
     L["video_lue"] = video if os.path.exists(video) else "introuvable"
     if os.path.exists(video):
@@ -237,7 +239,7 @@ def ligne_video(nom):
         L["commit_code"] = ""
 
     anciennes = lire_csv(chemins.RECAP)
-    meme_video = [l for l in anciennes if l.get("mission") == mission and l.get("nom_traitement") == nom]
+    meme_video = [l for l in anciennes if l.get("nom_traitement") == nom]      # un nom = un seul dossier (chemins.trouver)
     if meme_video:
         L.update({c: meme_video[0].get(c) or "" for c in A_LA_MAIN})
         if not os.path.isdir(os.path.join(D, f"masques_proposes_{nom}")):    # effacés à la validation : on garde les chiffres déjà écrits

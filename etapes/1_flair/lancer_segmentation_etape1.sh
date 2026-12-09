@@ -12,7 +12,7 @@ nom=$1; video=$2; debut=$3; fin=$4; tmin=$5; tmax=$6; shift 6   # "$@" = options
 CODE=$(cd "$(dirname "$0")" && pwd)          # code/etapes/1_flair
 PY=$HOME/venv_flair/bin/python
 [ -r "$video" ] || { echo "STOP : vidéo illisible : $video" >&2; exit 5; }
-D=$("$PY" "$CODE/../../config/chemins.py" flair "$nom" "$video")   # photo_id/<site>/<mission>/<nom>/1_flair_output, mission = dossier du vol de la vidéo
+D=$("$PY" "$CODE/../../config/chemins.py" flair "$nom" "$video")   # photo_id/<site>/<date>_<nom>/1_flair_output, date = Scientific/AAAAMMJJ du chemin de la vidéo
 case "$(readlink -f "$(dirname "$D")" 2>/dev/null || dirname "$D")" in
     "$HOME"/*|"$HOME") echo "STOP : $D est réellement dans le HOME." >&2; exit 4;;
 esac

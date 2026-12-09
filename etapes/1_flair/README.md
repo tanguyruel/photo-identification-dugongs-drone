@@ -143,7 +143,7 @@ Le récapitulatif a une ligne par vidéo : la qualité de la vidéo, les temps d
 
 ```
 cd /marbec-data/megafauna-deep/truel/indonesia
-S=photo_id/<site>/<mission>/<vidéo>/2_frame_selection
+S=photo_id/<site>/<date>_<vidéo>/2_frame_selection
 ../venv_sift/bin/python code/etapes/1_flair/stat/viz.py --score $S/score/scores_simples.csv \
        --recadrages $S/recadrages/recadrages_orientes.csv --masques $S/seuils/tous_les_masques_avec_raison.csv \
        --video <vidéo> --sortie divers/figures_<vidéo>

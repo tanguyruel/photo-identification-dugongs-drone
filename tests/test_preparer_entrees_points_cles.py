@@ -20,7 +20,7 @@ Usage  : python tests/test_preparer_entrees_points_cles.py
 #   quoi le matching s'arrêtait après tout le SIFT ;
 #   15. case animal vide ou « Inconnu » = « inconnu » : sinon deux cases vides passaient pour le même animal.
 #   16. colonne animal absente ou mal écrite -> STOP : sinon toutes les pistes deviendraient « inconnu » sans message.
-import csv, os, sys, tempfile
+import csv, json, os, sys, tempfile
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "etapes", "3_sift")))
 import preparer_entrees_points_cles as P
 from fonctions_sift import lire_identites
@@ -85,8 +85,15 @@ with tempfile.TemporaryDirectory() as t:
     s9 = os.path.join(t, "s9")
     P.main(["--top-csv", top, "--recadrages", r1, "--sortie", s9])
     assert os.path.exists(os.path.join(s9, "recadrages_orientes.csv")) and not os.path.exists(os.path.join(s9, "identites_pistes.csv")), "9. sans identités"
-    # 10-12. vol lu dans la MISSION (dossier <racine>/<site>/<mission>/<vidéo>) quand le nom de la vidéo n'a pas de
-    # _M<n> ; le DERNIER _M<n>_ du nom de mission (piège : MAN_M4_..._M63_)
+    # 10-12. vol lu dans le nom du vol de Laura (chemin d'origine noté dans <racine>/<site>/<date>_<vidéo>/1_flair_output/
+    # temps_<vidéo>.json) quand le nom de la vidéo n'a pas de _M<n> ; le DERNIER _M<n>_ du nom du vol (piège : MAN_M4_..._M63_)
+    def dossier_video(racine, date, video, vol):
+        """Fabrique le dossier d'une vidéo avec son temps_<vidéo>.json, dont le chemin d'origine porte le nom du vol."""
+        d = os.path.join(racine, "sangihe", date + "_" + video, "1_flair_output")
+        os.makedirs(d)
+        with open(os.path.join(d, "temps_%s.json" % video), "w") as f:
+            json.dump({"video": "/laura/Scientific/%s/Bukide/%s/%s.MP4" % (date, vol, video)}, f)
+
     def stop(sortie, *plus):
         """Lance le programme vers sortie (options en plus : plus) ; rend le message d'arrêt, ou "" s'il ne s'arrête pas."""
         try:
@@ -95,14 +102,14 @@ with tempfile.TemporaryDirectory() as t:
             return str(e.code)
         return ""
     miss = os.path.join(t, "man")
-    os.makedirs(os.path.join(miss, "sangihe", "MAN_M4_BUKIDE5_M63_F1_2025_P", "DJI_0001"))
+    dossier_video(miss, "20251105", "DJI_0001", "MAN_M4_BUKIDE5_M63_F1_2025_P")
     s10 = os.path.join(t, "s10")
-    P.main(["--top-csv", top, "--recadrages", r1, "--identites-base", base, "--sortie", s10, "--missions-racine", miss])
+    P.main(["--top-csv", top, "--recadrages", r1, "--identites-base", base, "--sortie", s10, "--resultats-racine", miss])
     assert [(l["video"], l["vol"]) for l in P.lire(os.path.join(s10, "identites_pistes.csv"))][-1] == ("DJI_0001", "M63"), "10. vol lu dans la mission (dernier _M<n>_)"
-    assert stop(os.path.join(t, "s11"), "--missions-racine", os.path.join(t, "vide")).startswith("STOP") and not os.path.exists(os.path.join(t, "s11")), "11. vidéo introuvable dans les missions -> STOP, rien écrit"
-    os.makedirs(os.path.join(miss, "sangihe", "MAN_MIN3_BUKIDE1_M60_F1_2025_F", "DJI_0001"))
-    m12 = stop(os.path.join(t, "s12"), "--missions-racine", miss)
-    assert "plusieurs missions" in m12 and not os.path.exists(os.path.join(t, "s12")), "12. même nom dans deux missions -> STOP (numéros DJI répétés d'un vol à l'autre), rien écrit : " + m12
+    assert stop(os.path.join(t, "s11"), "--resultats-racine", os.path.join(t, "vide")).startswith("STOP") and not os.path.exists(os.path.join(t, "s11")), "11. vidéo introuvable dans les missions -> STOP, rien écrit"
+    dossier_video(miss, "20251110", "DJI_0001", "MAN_MIN3_BUKIDE1_M60_F1_2025_F")
+    m12 = stop(os.path.join(t, "s12"), "--resultats-racine", miss)
+    assert "plusieurs dossiers" in m12 and not os.path.exists(os.path.join(t, "s12")), "12. même nom à deux dates -> STOP (numéros DJI répétés d'un vol à l'autre), rien écrit : " + m12
     # 13. nom périmé : l'identité porte l'ancien nom coupé 0003_V, le top le nom entier -> STOP, rien écrit
     #     Pourquoi : sans arrêt, la piste déjà identifiée (dugong9) deviendrait « inconnu » sans aucun message.
     entier = "DJI_20251110105329_0003_V"
@@ -124,12 +131,12 @@ with tempfile.TemporaryDirectory() as t:
     assert D({"DJI_0972": "M67"}, {"DJI_0972", "DJI_0972_M164"}) == [], "13. nom des identités présent dans le top : pas d'arrêt"
     # 14. en-tête seul : aucun animal connu
     miss14 = os.path.join(t, "man14")
-    os.makedirs(os.path.join(miss14, "sangihe", "MAN_M4_X_M49_F1", entier))
+    dossier_video(miss14, "20251105", entier, "MAN_M4_X_M49_F1")
     seul = os.path.join(t, "entete_seul.csv")
     with open(seul, "w") as f:
         f.write("video,piste,animal,vol,source\n")
     s14 = os.path.join(t, "s14")
-    P.main(["--top-csv", top13, "--recadrages", r13, "--identites-base", seul, "--sortie", s14, "--missions-racine", miss14])
+    P.main(["--top-csv", top13, "--recadrages", r13, "--identites-base", seul, "--sortie", s14, "--resultats-racine", miss14])
     assert [(l["video"], l["piste"], l["animal"], l["vol"]) for l in P.lire(os.path.join(s14, "identites_pistes.csv"))] == [(entier, "5", "inconnu", "M49")], "14. en-tête seul"
     # 15. cases vides, majuscule, espaces
     sale = os.path.join(t, "sale.csv")
@@ -139,8 +146,8 @@ with tempfile.TemporaryDirectory() as t:
     ecrire(sale, [dict(video="0003_V", piste="5", animal="", vol="M57", source="x")])
     s15 = os.path.join(t, "s15")
     ecrire(top, [dict(video="DJI_0001", piste="1", image=1, temps_s=0.1)])
-    os.makedirs(os.path.join(t, "man15", "sangihe", "MAN_M4_X_M63_F1", "DJI_0001"))
-    P.main(["--top-csv", top, "--recadrages", r1, "--identites-base", sale, "--sortie", s15, "--missions-racine", os.path.join(t, "man15")])
+    dossier_video(os.path.join(t, "man15"), "20251105", "DJI_0001", "MAN_M4_X_M63_F1")
+    P.main(["--top-csv", top, "--recadrages", r1, "--identites-base", sale, "--sortie", s15, "--resultats-racine", os.path.join(t, "man15")])
     assert [l["animal"] for l in P.lire(os.path.join(s15, "identites_pistes.csv"))] == ["inconnu", "inconnu"], "15. fichier écrit pour le matching"
     ecrire(sale, [dict(video="A", piste="1", Animal="dugong9", vol="M1", source="")])
     try:

@@ -26,20 +26,24 @@ def vol(video, racine):
 
     Args:
         video (str): nom de la vidéo.
-        racine (str | None): dossier des missions, où chercher si le nom n'a pas de vol.
+        racine (str | None): dossier des résultats (<site>/<date>_<vidéo>), où chercher si le nom n'a pas de vol.
 
     Returns:
-        str: vol, ex. « M171 » ; "" s'il est inconnu sans racine ; arrêt si la vidéo est dans 0 ou plusieurs missions.
+        str: vol, ex. « M171 » ; "" s'il est inconnu sans racine ; arrêt si la vidéo a 0 ou plusieurs dossiers.
+        Le vol est lu dans le nom du vol de Laura (dernier _M<n>_), noté dans le chemin d'origine de temps_<vidéo>.json.
     """
     m = re.search(r"_(M\d+)$", video)
     if m or not racine:
         return m.group(1) if m else ""
-    trouves = glob.glob(os.path.join(glob.escape(racine), "*", "*", video))
+    trouves = glob.glob(os.path.join(glob.escape(racine), "*", "????????_" + video))
     if len(trouves) != 1:
         sys.exit("STOP : %s : %s dans %s (vol non déterminé, jamais deviné)" % (video,
-                                                                                "plusieurs missions" if trouves else "aucune mission",
+                                                                                "plusieurs dossiers" if trouves else "aucun dossier",
                                                                                 racine))
-    return (re.findall(r"_(M\d+)_", os.path.basename(os.path.dirname(trouves[0]))) or [""])[-1]
+    fichier = os.path.join(trouves[0], "1_flair_output", "temps_%s.json" % video)
+    chemin = json.load(open(fichier, encoding="utf-8")).get("video", "") if os.path.exists(fichier) else ""
+    nom_vol = [m for m in chemin.replace("\\", "/").split("/") if m.startswith("MAN_")]
+    return (re.findall(r"_(M\d+)_", nom_vol[-1]) if nom_vol else [""])[-1]
 
 
 def noms_en_double(identites, top):
@@ -76,8 +80,8 @@ def main(argv=None):
     ap.add_argument("--identites-base",
                     help="facultatif (identités déjà connues) : sans lui, aucune identité n'est écrite et le numéro de "
                     "vol n'est pas exigé")
-    ap.add_argument("--missions-racine",
-                    help="facultatif : dossier <site>/<mission>/<vidéo> (ex. photo_id) où lire le vol des vidéos "
+    ap.add_argument("--resultats-racine",
+                    help="facultatif : dossier <site>/<date>_<vidéo> (ex. photo_id) où lire le vol des vidéos "
                     "dont le nom n'a pas de _M<n>")
     ap.add_argument("--sortie", required=True)
     a = ap.parse_args(argv)
@@ -114,7 +118,7 @@ def main(argv=None):
     connues = {(l["video"], str(int(float(l["piste"])))) for l in base or []}
     # [] = fichier sans aucun animal connu
     nouvelles = sorted({(l["video"], str(int(float(l["piste"])))) for l in top} - connues) if base is not None else []
-    vols = {v: vol(v, a.missions_racine) for v, _ in nouvelles}
+    vols = {v: vol(v, a.resultats_racine) for v, _ in nouvelles}
     sans_vol = sorted(v for v, m in vols.items() if not m)
     if sans_vol:     # un vol vide classerait plus tard deux pistes « même vol » (B1) à tort
         sys.exit("STOP : vidéo(s) sans numéro de vol _M<n> dans le nom : %s" % sans_vol)

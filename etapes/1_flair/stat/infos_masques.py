@@ -14,13 +14,13 @@ import numpy as np
 import cv2
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "config"))
-import chemins  # arborescence par mission : config/chemins.py
+import chemins  # arborescence par date : config/chemins.py
 
 # ------------------------------------------------------------------------------------------------------------
 # RÉGLAGES : le nom de la vidéo (donné en ligne de commande) fixe tous les chemins, comme dans segmenter_la_video.py
 # ------------------------------------------------------------------------------------------------------------
 parser = argparse.ArgumentParser(description="Mesure le masque et la boîte de chaque individu, image par image.")
-parser.add_argument("nom", help="nom de la vidéo (dossier photo_id/<site>/<mission>/<nom>/1_flair_output)")
+parser.add_argument("nom", help="nom de la vidéo (dossier photo_id/<site>/<date>_<nom>/1_flair_output)")
 parser.add_argument("--masques",
                     help="dossier des masques, dans le dossier de la vidéo (défaut : masques_gardes_<nom>)")
 args = parser.parse_args()

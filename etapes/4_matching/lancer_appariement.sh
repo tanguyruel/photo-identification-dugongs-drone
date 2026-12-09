@@ -11,7 +11,7 @@ CODE=$(cd "$(dirname "$0")/.." && pwd)                # code/etapes
 PY=${PY:-$CODE/../../../venv_sift/bin/python}   # truel/venv_sift (requirements.txt) ; OpenCV 5.0 de venv_flair fait échouer SIFT
 chemin() { "$PY" -c 'import sys; sys.path.insert(0, sys.argv[1]); import chemins; print(getattr(chemins, sys.argv[2]))' "$CODE/../config" "$1"; }   # chemins lus dans config/chemins.py
 dossier() { "$PY" "$CODE/../config/chemins.py" "$1" "$2"; }   # dossier d'une étape pour une vidéo
-ROOT=$(chemin RACINE); MISSIONS=$(chemin MISSIONS)      # truel/indonesia ; truel/indonesia/photo_id
+ROOT=$(chemin RACINE); RESULTATS=$(chemin RESULTATS)      # truel/indonesia ; truel/indonesia/photo_id
 cd "$ROOT"
 [ -e "$SORTIE" ] && { echo "STOP : $SORTIE existe déjà (rien n'est écrasé)." >&2; exit 3; }
 [ -f "$IDENT" ] || { echo "STOP : fichier introuvable : $IDENT" >&2; exit 4; }
@@ -32,7 +32,7 @@ echo "=== SIFT : $SORTIE ($(date '+%Y-%m-%d %H:%M:%S')) ; empreintes : $(cd "$CO
 { head -1 "${TOPS[0]}"; for t in "${TOPS[@]}"; do tail -n +2 "$t"; done; } > "$MERGED"
 echo "--- 1. fusion : $(( $(wc -l < "$MERGED") - 1 )) images de $# vidéo(s)" | tee -a "$LOG"
 echo "--- 2. entrées et identités de toutes les pistes ($(date +%H:%M:%S))" | tee -a "$LOG"
-"$PY" -u "$CODE/3_sift/preparer_entrees_points_cles.py" --top-csv "$MERGED" --recadrages "${RECS[@]}" --identites-base "$IDENT" --missions-racine "$MISSIONS" --sortie "$ENTREES" < /dev/null >> "$LOG" 2>&1
+"$PY" -u "$CODE/3_sift/preparer_entrees_points_cles.py" --top-csv "$MERGED" --recadrages "${RECS[@]}" --identites-base "$IDENT" --resultats-racine "$RESULTATS" --sortie "$ENTREES" < /dev/null >> "$LOG" 2>&1
 echo "--- 3. SIFT dans chaque piste, vidéo par vidéo ($(date +%H:%M:%S))" | tee -a "$LOG"
 for i in "${!SIFTS[@]}"; do
     S=${SIFTS[$i]}

@@ -35,7 +35,7 @@ def ecrire(chemin, contenu="x", date=None):
 
 with tempfile.TemporaryDirectory() as r:
     chemins.RACINE = r
-    video = os.path.join(r, "data", "man", "sangihe", "MAN_X_M1", "V 1.MP4")
+    video = os.path.join(r, "laura", "Sangihe-island-monitoring", "Scientific", "20260101", "Bukide", "MAN_X_M1", "V 1.MP4")
 
     def voir(pistes="", verdict="", chemin=video):
         """État de la fausse vidéo V1 pour des pistes et un verdict donnés (rend (genre, texte))."""
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory() as r:
     assert voir("2", "valide 20260101_000001")[1].endswith("V1 valider")
     assert voir("2", "annoter 990 1:39 20260101_000001")[1].endswith("V1 annoter 990 1:39")
     # même nom, autre vol
-    assert voir("2", "valide 20260101_000001", video.replace("MAN_X_M1", "MAN_Y_M2"))[0] == "PROBLÈME"
+    assert voir("2", "valide 20260101_000001", video.replace("20260101", "20260102"))[0] == "PROBLÈME"
     ecrire(log2, "STOP : résultats finaux incomplets, rien n'est effacé")
     assert voir()[0] == "PROBLÈME"                                  # étape 2 en échec
     ecrire(log2, "=== FIN NORMALE", 1000)

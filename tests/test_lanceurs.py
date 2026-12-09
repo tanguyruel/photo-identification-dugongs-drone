@@ -31,8 +31,8 @@ DUGONG = [ellipse(600, 500, 300, 100), np.array([[860, 480], [1040, 480], [1040,
 def fabriquer(racine, nom, morceaux=1):
     """Écrit une fausse vidéo et la sortie de FLAIR qui va avec ; morceaux=2 : aucune image ne passera les seuils."""
     vol = "MAN_X_" + nom.split("_")[-1]
-    video = os.path.join(racine, "data", "man", "sangihe", vol, nom + ".MP4")
-    flair = os.path.join(racine, "photo_id", "sangihe", vol, nom, "1_flair_output")
+    video = os.path.join(racine, "laura", "Sangihe-island-monitoring", "Scientific", "20260101", "Bukide", vol, nom + ".MP4")
+    flair = os.path.join(racine, "photo_id", "sangihe", "20260101_" + nom, "1_flair_output")
     masques = os.path.join(flair, "masques_gardes_%s" % nom)
     for d in (os.path.dirname(video), masques, os.path.join(flair, "infos_masques")):
         os.makedirs(d, exist_ok=True)
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory() as t:
     fabriquer(racine, "V1_M1")
     fabriquer(racine, "V2_M2")
     fabriquer(racine, "V3_M3", morceaux=2)
-    dossier = lambda nom, etape: os.path.join(racine, "photo_id", "sangihe", "MAN_X_" + nom.split("_")[1], nom, etape)
+    dossier = lambda nom, etape: os.path.join(racine, "photo_id", "sangihe", "20260101_" + nom, etape)
 
     # 1. étape 2 : chaque vidéo reçoit sa sélection ; une vidéo sans image retenue ne bloque pas les autres
     r = lancer(SELECTION, "V1_M1", "V3_M3", "V2_M2")

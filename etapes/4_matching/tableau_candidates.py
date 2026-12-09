@@ -3,7 +3,7 @@ Entrée : le top 20 de chaque piste et les identités.
 Sortie : top5_interpistes_par_piste.csv, tableau_top5.txt et, avec --ranger, un tableau par vidéo.
 Usage  : python tableau_candidates.py --top20 CSV --identites CSV --sortie D [--ranger D ...] | --test
 """
-import argparse, csv, os, sys
+import argparse, csv, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "3_sift"))
 from fonctions_sift import lire_csv as lire, lire_identites   # lecteurs communs à SIFT et matching
@@ -140,7 +140,7 @@ def principal(argv=None):
         w.writerows(cl)
     lancement = os.path.basename(os.path.dirname(os.path.abspath(a.sortie)))
     for d in a.ranger:
-        video = os.path.basename(os.path.dirname(os.path.abspath(d)))
+        video = re.sub(r"^\d{8}_", "", os.path.basename(os.path.dirname(os.path.abspath(d))))      # dossier <date>_<vidéo>
         os.makedirs(d, exist_ok=True)
         # un fichier par lancement du matching : les précédents restent ("x" refuse d'écraser)
         with open(os.path.join(d, "top%d_%s.csv" % (a.k, lancement)), "x", newline="", encoding="utf-8") as f:
