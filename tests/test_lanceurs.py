@@ -33,7 +33,7 @@ def fabriquer(racine, nom, morceaux=1):
     vol = "MAN_X_" + nom.split("_")[-1]
     video = os.path.join(racine, "data", "man", "sangihe", vol, nom + ".MP4")
     flair = os.path.join(racine, "photo_id", "sangihe", vol, nom, "1_flair_output")
-    masques = os.path.join(flair, "video_segments_%s_pruned" % nom)
+    masques = os.path.join(flair, "masques_gardes_%s" % nom)
     for d in (os.path.dirname(video), masques, os.path.join(flair, "infos_masques")):
         os.makedirs(d, exist_ok=True)
     rng = np.random.default_rng(3)

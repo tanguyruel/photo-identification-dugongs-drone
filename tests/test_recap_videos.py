@@ -52,5 +52,13 @@ with open(M.chemins.RECAP, "w", encoding="utf-8-sig", newline="") as f:
     w.writerow(l)
 l = ligne()
 assert (l["remarque"], l["laura_id_dugong"], l["drone"]) == ("mère avec deux petits", "16", "Mini 3"), l
+# « valider » efface les masques proposés : refaire la ligne ne doit pas remettre leurs chiffres à zéro
+l.update(pistes_proposees="3", masques_proposes_total="40", duree_analysee_s="12.5")
+with open(M.chemins.RECAP, "w", encoding="utf-8-sig", newline="") as f:
+    w = csv.DictWriter(f, list(l), delimiter=";")
+    w.writeheader()
+    w.writerow(l)
+l = ligne()      # aucun dossier masques_proposes_<nom> dans la fausse arborescence
+assert (l["pistes_proposees"], l["masques_proposes_total"], l["duree_analysee_s"]) == ("3", "40", "12.5"), l
 t.cleanup()
 print("OK")

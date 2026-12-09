@@ -176,7 +176,7 @@ Pour suivre une vidéo du début à la fin : [les commandes, une par une](docs/l
 - Tout se lance depuis `truel/indonesia`, sur Marbec-GPU : les programmes y cherchent les vidéos et les résultats.
 - FLAIR a son propre environnement Python (`venv_flair`), les autres étapes utilisent `venv_sift` (voir [Installer](#installer)).
 - La sélection, SIFT et le matching n'écrasent aucun résultat : ils refusent un dossier qui existe déjà, ou mettent l'ancien de côté (`_ancien_<date>`). En revanche, relancer l'étape 2 de FLAIR remplace ses masques gardés et sa vidéo de tracking.
-- Valider le tracking efface les images extraites de la vidéo (la vidéo d'origine n'est jamais touchée) : on ne peut plus cliquer l'animal sans refaire l'étape 1 de FLAIR. Cette commande se tape à la main.
+- Valider le tracking efface les images extraites de la vidéo (la vidéo d'origine n'est jamais touchée) et les masques proposés non gardés (`masques_proposes_<vidéo>`) : on ne peut plus cliquer l'animal ni changer de pistes sans refaire l'étape 1 de FLAIR. Les masques gardés (`masques_gardes_<vidéo>`) restent. Cette commande se tape à la main.
 
 ### Les deux fichiers à remplir
 

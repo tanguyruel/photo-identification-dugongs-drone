@@ -137,7 +137,7 @@ def dossier_des_masques(nom, racine_infos=None):
     sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
     import chemins
     complet = nom_complet(nom)
-    return os.path.join(chemins.flair(complet), f"video_segments_{complet}_pruned")
+    return os.path.join(chemins.flair(complet), f"masques_gardes_{complet}")
 
 
 def lire_formes(nom, infos, racine_infos=None):

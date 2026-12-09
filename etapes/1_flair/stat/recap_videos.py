@@ -192,7 +192,7 @@ def ligne_video(nom):
     hauteur_1920 = int(round(int(L.get("hauteur_px") or 1080) * 1920 / int(L.get("largeur_px") or 1920) / 2) * 2)
     forme = (hauteur_1920 // REDUCTION, 1920 // REDUCTION)
 
-    proposees = lire_pistes(os.path.join(D, f"video_segments_{nom}"))
+    proposees = lire_pistes(os.path.join(D, f"masques_proposes_{nom}"))
     L["pistes_proposees"] = len(proposees)
     L["masques_proposes_total"] = sum(len(im) for im in proposees.values())
     if proposees:
@@ -200,8 +200,8 @@ def ligne_video(nom):
         L["duree_analysee_s"] = round((toutes[-1] - toutes[0] + 1) / images_par_s, 1)
 
     # --- étape 2 : pistes gardées par l'opérateur (ou suivies depuis ses points) ---
-    gardees = lire_pistes(os.path.join(D, f"video_segments_{nom}_pruned"))
-    etape2_faite = os.path.isdir(os.path.join(D, f"video_segments_{nom}_pruned"))
+    gardees = lire_pistes(os.path.join(D, f"masques_gardes_{nom}"))
+    etape2_faite = os.path.isdir(os.path.join(D, f"masques_gardes_{nom}"))
     L["besoin_annoter"] = "oui" if os.path.exists(os.path.join(D, f"points_{nom}.json")) else ("non" if etape2_faite else "")
     L["pistes_gardees"] = len(gardees) if etape2_faite else ""
     L["masques_justes_total"] = sum(len(im) for im in gardees.values()) if etape2_faite else ""
@@ -240,6 +240,8 @@ def ligne_video(nom):
     meme_video = [l for l in anciennes if l.get("mission") == mission and l.get("nom_traitement") == nom]
     if meme_video:
         L.update({c: meme_video[0].get(c) or "" for c in A_LA_MAIN})
+        if not os.path.isdir(os.path.join(D, f"masques_proposes_{nom}")):    # effacés à la validation : on garde les chiffres déjà écrits
+            L.update({c: meme_video[0].get(c) or "" for c in ("pistes_proposees", "masques_proposes_total", "duree_analysee_s")})
     anciennes = [l for l in anciennes if l not in meme_video]
 
     with open(os.path.join(D, f"recap_{nom}.csv"), "w", encoding="utf-8", newline="") as f:

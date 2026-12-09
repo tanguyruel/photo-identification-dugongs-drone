@@ -22,13 +22,13 @@ import chemins  # arborescence par mission : config/chemins.py
 parser = argparse.ArgumentParser(description="Mesure le masque et la boîte de chaque individu, image par image.")
 parser.add_argument("nom", help="nom de la vidéo (dossier photo_id/<site>/<mission>/<nom>/1_flair_output)")
 parser.add_argument("--masques",
-                    help="dossier des masques, dans le dossier de la vidéo (défaut : video_segments_<nom>_pruned)")
+                    help="dossier des masques, dans le dossier de la vidéo (défaut : masques_gardes_<nom>)")
 args = parser.parse_args()
 
 NOM_VIDEO = args.nom
 DOSSIER_RACINE = chemins.flair(NOM_VIDEO)
 DOSSIER_IMAGES = chemins.images_1920(NOM_VIDEO)
-DOSSIER_MASQUES = DOSSIER_RACINE + "/" + (args.masques or "video_segments_" + NOM_VIDEO + "_pruned")
+DOSSIER_MASQUES = DOSSIER_RACINE + "/" + (args.masques or "masques_gardes_" + NOM_VIDEO)
 DOSSIER_SORTIE = DOSSIER_RACINE + "/infos_masques"
 FICHIER_SORTIE = DOSSIER_SORTIE + "/infos_masques.csv"
 FICHIER_PROVENANCE = DOSSIER_SORTIE + "/provenance.json"

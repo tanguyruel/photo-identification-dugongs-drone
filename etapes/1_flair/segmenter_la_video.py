@@ -194,10 +194,10 @@ if args.points:
 # 1_flair_output/images_1920 (notebook : example_video)
 video_dir = chemins.images_1920(NOM, VIDEO if args.etape == 1 else None)
 output_txt = f"keep_boxes_{NOM}.txt"
-output_dir_prefix = f"video_segments_{NOM}"
+output_dir_prefix = f"masques_proposes_{NOM}"
 # nom de la vidéo EN TÊTE (lisible dans les onglets de JupyterLab) ; avant : all_masks_{NOM}.pdf
 output_pdf_path = f"{NOM}_all_masks.pdf"
-pruned_output_dir = f"video_segments_{NOM}_pruned"
+pruned_output_dir = f"masques_gardes_{NOM}"
 # images temporaires de la vidéo de tracking (dossier), effacées à la fin
 output_overlaid_frames_dir = os.path.join(os.path.dirname(video_dir), f"tracked_{NOM}")
 output_video = f"tracked_{NOM}.mp4"
@@ -1078,7 +1078,7 @@ else:
 
     # individus séparés par vos points : piste 1 = ind_1, piste 2 = ind_2...
     if args.points:
-        masques_source = f"video_segments_{NOM}_points"
+        masques_source = f"masques_points_{NOM}"
         suivre = suivre_avec_samannot if args.methode == "samannot" else suivre_avec_points
         nb_individus = suivre(args.points, video_dir, masques_source, setup_device(device_pref))
         keep_keys = list(range(1, nb_individus + 1))

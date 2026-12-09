@@ -21,8 +21,9 @@ case "$mode" in
     garder) "$PY" -u "$CODE/segmenter_la_video.py" --etape 2 --nom "$nom" --garder "$valeur" < /dev/null >> "$journal" 2>&1;;
     points) "$PY" -u "$CODE/segmenter_la_video.py" --etape 2 --nom "$nom" --points "$valeur" < /dev/null >> "$journal" 2>&1;;
     valider) # validation finale par l'opérateur : on efface les images 1920, seulement si les résultats finaux existent
-             if [ -s "$D/infos_masques/infos_masques.csv" ] && [ -s "$D/tracked_${nom}.mp4" ] && [ -s "$D/recap_${nom}.csv" ]; then
-                 echo "VALIDÉ par l'opérateur ; images 1920 effacées : $IMAGES ($(ls "$IMAGES" 2>/dev/null | wc -l) images)" >> "$journal"; rm -rf "$IMAGES"
+             if [ -s "$D/infos_masques/infos_masques.csv" ] && [ -s "$D/tracked_${nom}.mp4" ] && [ -s "$D/recap_${nom}.csv" ] && [ -d "$D/masques_gardes_${nom}" ]; then
+                 echo "VALIDÉ par l'opérateur ; images 1920 effacées : $IMAGES ($(ls "$IMAGES" 2>/dev/null | wc -l) images) ; masques proposés non gardés effacés : masques_proposes_${nom}, masques_points_${nom}" >> "$journal"
+                 rm -rf "$IMAGES" "$D/masques_proposes_${nom}" "$D/masques_points_${nom}"
              else echo "STOP : résultats finaux incomplets, rien n'est effacé" | tee -a "$journal" >&2; exit 3; fi
              echo "=== FIN (validé) ($(date '+%H:%M:%S'))" >> "$journal"; exit 0;;
     *) echo "mode inconnu" >&2; exit 2;;

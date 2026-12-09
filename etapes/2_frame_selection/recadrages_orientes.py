@@ -111,7 +111,7 @@ def chemin_de_la_video(nom):
         sys.exit(f"STOP : vidéo introuvable : {video or f'temps_{nom}.json absent ou sans chemin de vidéo'}")
     with open(os.path.join(flair, f"temps_{nom}.json"), encoding="utf-8") as f:
         temps = json.load(f)
-    return os.path.join(flair, f"video_segments_{nom}_pruned"), video, temps
+    return os.path.join(flair, f"masques_gardes_{nom}"), video, temps
 
 
 def corps_oriente(polygones, echelle):
