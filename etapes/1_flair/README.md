@@ -80,7 +80,7 @@ L'étape 2 a trois options, que `lancer_segmentation_etape2.sh` ne transmet pas 
 
 **Pour refaire les mêmes masques**, d'après la commande écrite dans le journal de chaque vidéo :
 
-- `--garder_non_confirmees` : DJI_0042_M171, DJI_0221_M8, DJI_0293_M187, DJI_0330_M20, DJI_0356_M111, DJI_0459_M121, DJI_0489_M54 et DJI_0972_M164 ;
+- `--garder_non_confirmees` : DJI_0042, DJI_0221, DJI_0293, DJI_0330, DJI_0356, DJI_0459, DJI_0489 et DJI_0972 (vol M164) ;
 - autres tailles de masque : DJI_20251105123244_0001_V (25 à 1 100 px) et DJI_0507 (30 à 450 px) ;
 - commande non notée, car traitées avant : DJI_0201, DJI_0495, DJI_0500, DJI_20251110154731_0003_V et DJI_20251110155142_0004_V.
 
@@ -143,10 +143,11 @@ Le récapitulatif a une ligne par vidéo : la qualité de la vidéo, les temps d
 
 ```
 cd /marbec-data/megafauna-deep/truel/indonesia
-S=photo_id/<site>/<date>_<vidéo>/2_frame_selection
-../venv_sift/bin/python code/etapes/1_flair/stat/viz.py --score $S/score/scores_simples.csv \
-       --recadrages $S/recadrages/recadrages_orientes.csv --masques $S/seuils/tous_les_masques_avec_raison.csv \
-       --video <vidéo> --sortie divers/figures_<vidéo>
+ID=<date>_<vidéo>
+S=photo_id/<site>/$ID/${ID}_2_frame_selection
+../venv_sift/bin/python code/etapes/1_flair/stat/viz.py --score $S/${ID}_score/${ID}_scores_simples.csv \
+       --recadrages $S/${ID}_recadrages/${ID}_recadrages_orientes.csv --masques $S/${ID}_seuils/${ID}_tous_les_masques_avec_raison.csv \
+       --video $ID --sortie divers/figures_$ID
 ```
 
 </details>

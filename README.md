@@ -70,7 +70,7 @@ Les deux premières étapes, sur une vraie piste.
 | Geste | Quand | Où | À quoi il sert |
 |---|---|---|---|
 | choisir les pistes | après l'étape 1 de FLAIR, sur le PDF | colonne `pistes` | écarter les fausses détections |
-| cliquer l'animal | si aucune piste n'est bonne, ou si le tracking est raté | carnet `annotation_<vidéo>.ipynb` | montrer à SAM 2 quoi découper et suivre ([détail](etapes/1_flair/README.md#cliquer-lanimal)) |
+| cliquer l'animal | si aucune piste n'est bonne, ou si le tracking est raté | carnet `<date>_<vidéo>_annotation.ipynb` | montrer à SAM 2 quoi découper et suivre ([détail](etapes/1_flair/README.md#cliquer-lanimal)) |
 | valider le tracking | après avoir vu la vidéo de tracking | colonne `verdict` | autoriser la suite |
 | noter les identités | avant SIFT et le matching | `identites_pistes.csv` | dire quels animaux on connaît déjà |
 | regarder les paires proposées | après le matching | rien d'obligatoire | juger si c'est le même animal |
@@ -116,9 +116,9 @@ Les chiffres ci-dessus ne reposent que sur l'annotation manuelle de Laura. Une p
 
 | Pistes | Inliers | Ce que l'on sait |
 |---|---|---|
-| `DJI_0921_M155` p2 et `DJI_0922_M155` p2 | 33 | deux vidéos qui se suivent dans le même vol : la même scène continue |
-| `DJI_0921_M155` p3 et `DJI_0922_M155` p3 | 28 | de même |
-| `DJI_0356_M111` p1 et `DJI_0921_M155` p2 | 21 | deux vols différents, à six semaines d'écart : **possiblement le même individu** |
+| `DJI_0921` p2 et `DJI_0922` p2 | 33 | deux vidéos qui se suivent dans le même vol : la même scène continue |
+| `DJI_0921` p3 et `DJI_0922` p3 | 28 | de même |
+| `DJI_0356` p1 et `DJI_0921` p2 | 21 | deux vols différents, à six semaines d'écart : **possiblement le même individu** |
 
 Pour situer ces chiffres :
 
@@ -176,7 +176,7 @@ Pour suivre une vidéo du début à la fin : [les commandes, une par une](docs/l
 - Tout se lance depuis `truel/indonesia`, sur Marbec-GPU : les programmes y cherchent les vidéos et les résultats.
 - FLAIR a son propre environnement Python (`venv_flair`), les autres étapes utilisent `venv_sift` (voir [Installer](#installer)).
 - La sélection, SIFT et le matching n'écrasent aucun résultat : ils refusent un dossier qui existe déjà, ou mettent l'ancien de côté (`_ancien_<date>`). En revanche, relancer l'étape 2 de FLAIR remplace ses masques gardés et sa vidéo de tracking.
-- Valider le tracking efface les images extraites de la vidéo (la vidéo d'origine n'est jamais touchée) et les masques proposés non gardés (`masques_proposes_<vidéo>`) : on ne peut plus cliquer l'animal ni changer de pistes sans refaire l'étape 1 de FLAIR. Les masques gardés (`masques_gardes_<vidéo>`) restent. Cette commande se tape à la main.
+- Valider le tracking efface les images extraites de la vidéo (la vidéo d'origine n'est jamais touchée) et les masques proposés non gardés (`<date>_<vidéo>_masques_proposes`) : on ne peut plus cliquer l'animal ni changer de pistes sans refaire l'étape 1 de FLAIR. Les masques gardés (`<date>_<vidéo>_masques_gardes`) restent. Cette commande se tape à la main.
 
 ### Les deux fichiers à remplir
 
@@ -186,12 +186,12 @@ Ils sont dans `photo_id/`, hors du dépôt : on les modifie sans toucher au code
 
 ```
 video,chemin,pistes,verdict
-DJI_0042_M171,/marbec-data/megafauna-deep/indonesia/Data/MAN/Sangihe-island-monitoring/Scientific/20260508/Bukide/NOM_DU_VOL/DJI_0042.MP4,,
+DJI_0042,/marbec-data/megafauna-deep/indonesia/Data/MAN/Sangihe-island-monitoring/Scientific/20260508/Bukide/NOM_DU_VOL/DJI_0042.MP4,,
 ```
 
 | Colonne | À écrire | Ce que `main.py` en fait |
 |---|---|---|
-| `video` | un nom unique « numéro_vol » (lettres, chiffres, `_`, `-`) | il nomme les dossiers et les résultats |
+| `video` | le nom du fichier vidéo, ex. `DJI_0042` (lettres, chiffres, `_`, `-`) | précédé de la date lue dans `chemin`, il nomme les dossiers et les résultats |
 | `chemin` | le fichier vidéo, depuis `truel/indonesia` ou en chemin complet | il le lit sur place |
 | `pistes` | rien au départ | il propose l'étape 1 de FLAIR, puis demande le choix |
 | | `2 5` (ou `2,5`) | il propose l'étape 2 avec ces pistes |
@@ -200,13 +200,13 @@ DJI_0042_M171,/marbec-data/megafauna-deep/indonesia/Data/MAN/Sangihe-island-moni
 | | `valide REPÈRE` | il affiche la commande de validation, à taper à la main |
 | | `annoter IMAGES REPÈRE` (images en numéros ou en `m:ss`) | il affiche la commande qui refait le carnet, à taper à la main |
 
-`pistes` n'est lu qu'avant le premier lancement de l'étape 2 : le changer ensuite ne fait rien. Un en-tête différent, une valeur non prévue ou deux fois la même vidéo arrêtent `main.py`.
+`pistes` n'est lu qu'avant le premier lancement de l'étape 2 : le changer ensuite ne fait rien. Un en-tête différent, une valeur non prévue ou deux fois la même vidéo (même nom, même date) arrêtent `main.py`.
 
 `identites_pistes.csv`, une ligne par piste dont on veut dire quelque chose. Il est nécessaire avant l'étape 3 ; s'il n'y a encore aucun animal connu, la ligne d'en-tête suffit :
 
 | Colonne | À écrire | Ce qu'il change |
 |---|---|---|
-| `video` | le même nom que dans `videos_a_traiter.csv` | un ancien nom sans numéro de vol, qui peut désigner une vidéo comparée, arrête le calcul |
+| `video` | `<date>_<vidéo>`, le nom du dossier de la vidéo sous `photo_id/` | un nom sans la date, qui peut désigner une vidéo comparée, arrête le calcul |
 | `piste` | le numéro de la piste dans cette vidéo | |
 | `animal` | le nom de l'animal, ou `inconnu` | voir ci-dessous |
 | `vol` | le numéro du vol (`M171`) | il distingue « même vol » et « autre vol » |
@@ -239,11 +239,11 @@ Un calcul tué sans message reste en `ATTENTE` : renommer son journal en `.log.e
 | Étape | Fichier à regarder | Contenu |
 |---|---|---|
 | 1 | `photo_id/recap_videos.csv` | une ligne par vidéo : qualité de la vidéo, temps de calcul, nombre de pistes |
-| 2 | `2_frame_selection/score/top10_par_piste.csv` | les images retenues, avec leurs 4 notes, le score et le rang |
-| 3 | `3_sift_output/points/planches/` | les meilleures paires de chaque piste, un trait par point commun |
-| 4 | `4_matching_output/top5_<lancement>.csv` | pour chaque piste de la vidéo, ses 5 meilleures paires avec d'autres pistes |
+| 2 | `…_2_frame_selection/…_score/…_top10_par_piste.csv` | les images retenues, avec leurs 4 notes, le score et le rang |
+| 3 | `…_3_sift_output/…_points/…_planches/` | les meilleures paires de chaque piste, un trait par point commun |
+| 4 | `…_4_matching_output/…_top5_<lancement>.csv` | pour chaque piste de la vidéo, ses 5 meilleures paires avec d'autres pistes |
 
-Les chemins des étapes 2 à 4 partent du dossier de la vidéo.
+Les chemins des étapes 2 à 4 partent du dossier de la vidéo. Dans ce dossier, chaque nom commence par `<date>_<vidéo>_` (noté `…_`), par exemple `20260508_DJI_0042_all_masks.pdf` : un fichier sorti de son dossier reste reconnaissable.
 
 ## Organisation du code et des données
 
@@ -284,10 +284,10 @@ indonesia/
 │   ├── identites_pistes.csv
 │   ├── recap_videos.csv
 │   └── <site>/<date>_<vidéo>/     date du vol (AAAAMMJJ, lue dans Scientific/AAAAMMJJ chez Laura) + nom de la vidéo
-│       ├── 1_flair_output/        masques, PDF, vidéo de tracking
-│       ├── 2_frame_selection/     images retenues, recadrages
-│       ├── 3_sift_output/         points communs dans chaque piste
-│       └── 4_matching_output/     top 5 des pistes de la vidéo
+│       ├── …_1_flair_output/      masques, PDF, vidéo de tracking
+│       ├── …_2_frame_selection/   images retenues, recadrages
+│       ├── …_3_sift_output/       points communs dans chaque piste
+│       └── …_4_matching_output/   top 5 des pistes de la vidéo
 └── divers/                        matching complet, journaux
 ```
 

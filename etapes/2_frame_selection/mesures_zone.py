@@ -1,6 +1,6 @@
 """Rôle   : mesure les 4 critères du score et les reflets sur la zone du dos.
 Entrée : les recadrages orientés et leurs masques.
-Sortie : mesures_zone.csv, une ligne par image.
+Sortie : <date>_<nom>_mesures_zone.csv, une ligne par image.
 Usage  : python mesures_zone.py --recadrages-dossier DOSSIER --sortie DOSSIER [--threads N]
 """
 import argparse, csv, datetime, hashlib, json, os, sys
@@ -8,6 +8,8 @@ import numpy as np
 import cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import forme_masques as S
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config"))
+import chemins
 
 L_REF = 400
 ZONE = S.ZONES["mesure"]
@@ -117,7 +119,7 @@ def principal(argv=None):
     a = ap.parse_args(argv)
     cv2.setNumThreads(max(1, a.threads))
     # la liste des recadrages à mesurer
-    chemin = os.path.join(a.recadrages_dossier, "recadrages_orientes.csv")
+    chemin = chemins.fichier(a.recadrages_dossier, "recadrages_orientes.csv")
     if not os.path.exists(chemin):
         sys.exit(f"STOP : {chemin} introuvable.")
     if os.path.exists(a.sortie):
@@ -126,7 +128,7 @@ def principal(argv=None):
         lignes = {(l["video"], int(l["piste"]), int(l["image"])): l for l in csv.DictReader(f)}
     os.makedirs(a.sortie)
     t0, ecrites = datetime.datetime.now(), 0
-    with open(os.path.join(a.sortie, "mesures_zone.csv"), "w", newline="", encoding="utf-8") as sortie:
+    with open(chemins.fichier(a.sortie, "mesures_zone.csv"), "w", newline="", encoding="utf-8") as sortie:
         w = csv.DictWriter(sortie, COLONNES)
         w.writeheader()
         for cle in sorted(lignes):                    # par vidéo, puis piste, puis numéro d'image
@@ -148,7 +150,7 @@ def principal(argv=None):
             ecrites += 1
             if ecrites % 100 == 0:
                 print(f"  {ecrites} masques mesurés ({(datetime.datetime.now() - t0).seconds} s)", flush=True)
-    with open(os.path.join(a.sortie, "parametres.json"), "w", encoding="utf-8") as f:
+    with open(chemins.fichier(a.sortie, "parametres.json"), "w", encoding="utf-8") as f:
         json.dump({"L_REF": L_REF, "zone": ZONE, "rayon_halo": RAYON_HALO, "SEUIL_SATURE": SEUIL_SATURE,
                    "ZONE_MIN": ZONE_MIN, "lignes_ecrites": ecrites, "recadrages_dossier": a.recadrages_dossier,
                    "date": datetime.datetime.now().isoformat(timespec="seconds"), "duree_s": (datetime.datetime.now() - t0).seconds,

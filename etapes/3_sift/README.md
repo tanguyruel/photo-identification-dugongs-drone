@@ -14,7 +14,7 @@ Rien à lancer à part : le script de l'étape 4, `../4_matching/lancer_appariem
 
 SIFT repère des **points-clés** (petits détails contrastés) et cherche les mêmes sur une autre image. Un **inlier** est un point commun confirmé : les deux images le placent de façon cohérente.
 
-En sortie, dans `<vidéo>/3_sift_output/points/` :
+En sortie, dans `<date>_<vidéo>_3_sift_output/<date>_<vidéo>_points/` (chaque nom ci-dessous est précédé de `<date>_<vidéo>_`) :
 
 | Fichier | Contenu |
 |---|---|

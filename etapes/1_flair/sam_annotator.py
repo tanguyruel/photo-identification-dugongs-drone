@@ -422,16 +422,17 @@ def charger_points(annotateur, fichier_points, dossier_images):  # ajouté par n
     return annotateur.labels
 
 
-def ecrire_masques(resultats, labels, dossier_sortie):  # ajouté par nous
+def ecrire_masques(resultats, labels, dossier_sortie, prefixe=""):  # ajouté par nous
     """Écrit les masques du tracking au format de FLAIR (ajouté par nous).
 
     Args:
         resultats (dict): {numéro d'image: {nom de l'individu: masque}}, sortie du tracking.
         labels (list[Label]): individus, dans l'ordre des pistes (piste 1 = premier individu).
         dossier_sortie (str): dossier créé au besoin.
+        prefixe (str): début du nom de chaque fichier, ex. 20260327_DJI_0356_ (l'identifiant de la vidéo).
 
     Returns:
-        None ; écrit un frame_<n>.npy par image ({piste: polygones}).
+        None ; écrit un <prefixe>frame_<n>.npy par image ({piste: polygones}).
     """
     os.makedirs(dossier_sortie, exist_ok=True)
     piste = {label.name: i for i, label in enumerate(labels, start=1)}
@@ -440,4 +441,4 @@ def ecrire_masques(resultats, labels, dossier_sortie):  # ajouté par nous
         for nom, masque in par_label.items():
             contours, _ = cv2.findContours(np.squeeze(masque).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             d[piste[nom]] = [c.reshape(-1, 2).tolist() for c in contours if len(c) >= 3]
-        np.save(os.path.join(dossier_sortie, f"frame_{image}.npy"), d)
+        np.save(os.path.join(dossier_sortie, f"{prefixe}frame_{image}.npy"), d)

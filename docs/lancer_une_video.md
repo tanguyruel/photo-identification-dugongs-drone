@@ -14,7 +14,7 @@ Une commande revient tout le temps : `python3 code/main.py`. **Elle ne lance rie
 | 6. Choisir les meilleures images | le serveur | le top 10 % de chaque piste |
 | 7. Comparer | le serveur | les paires d'animaux qui se ressemblent |
 
-Les exemples ci-dessous prennent la vidéo `DJI_0042_M171` et les pistes 1 et 3. Dans les affichages, `…` remplace un texte trop long.
+Les exemples ci-dessous prennent la vidéo `DJI_0042`, filmée le 20260508, et les pistes 1 et 3. Dans les affichages, `…` remplace un texte trop long.
 
 ## Avant de commencer
 
@@ -28,16 +28,16 @@ Prendre la dernière version du code :
 ```bash
 git -C code pull --ff-only
 ```
-Donner le nom de la vidéo (numéro et vol) et le chemin du fichier. **À retaper dans chaque nouveau terminal**, sinon les commandes `tail` plus bas ne trouvent rien :
+Donner le nom de la vidéo (celui du fichier, sans `.MP4`) et le chemin du fichier. **À retaper dans chaque nouveau terminal**, sinon les commandes `tail` plus bas ne trouvent rien :
 ```bash
-NOM=DJI_0042_M171
+NOM=DJI_0042
 VIDEO=/chemin/complet/vers/DJI_0042.MP4
 ```
 Les vidéos du projet sont dans `/marbec-data/megafauna-deep/indonesia/Data/MAN/` (on les lit, on n'y écrit rien). Le chemin doit contenir `Scientific/AAAAMMJJ` : cette date devient le début du nom du dossier de résultats (`photo_id/<site>/AAAAMMJJ_<vidéo>`).
 
 Inscrire la vidéo dans le tableau (relancer la commande ne crée pas de doublon) :
 ```bash
-grep -q "^$NOM," photo_id/videos_a_traiter.csv || echo "$NOM,$VIDEO,," >> photo_id/videos_a_traiter.csv
+grep -qF "$NOM,$VIDEO," photo_id/videos_a_traiter.csv || echo "$NOM,$VIDEO,," >> photo_id/videos_a_traiter.csv
 ```
 
 `main.py` affiche **toutes** les vidéos du tableau. Les autres, marquées `VALIDÉE`, sont déjà faites : il ne se passe rien pour elles.
@@ -49,8 +49,8 @@ python3 code/main.py
 ```
 On lit :
 ```
-DJI_0042_M171
-  COMMANDE : sbatch --job-name=flair1_DJI_0042_M171 --partition=gpu … 00:00:00 00:10:00 60 700'
+DJI_0042
+  COMMANDE : sbatch --job-name=flair1_20260508_DJI_0042 --partition=gpu … 00:00:00 00:10:00 60 700'
 ```
 **Copier toute la ligne, de `sbatch` jusqu'à la dernière apostrophe**, la coller dans le terminal, Entrée. Réponse attendue : `Submitted batch job 12345`.
 
@@ -60,7 +60,7 @@ squeue -u $USER
 ```
 Suivre son journal jusqu'à `=== FIN NORMALE`, puis `Ctrl+C` (cela arrête l'affichage, pas le calcul) :
 ```bash
-tail -f photo_id/*/*/$NOM/1_flair_output/*etape1*.log
+tail -f photo_id/*/*_$NOM/*_1_flair_output/*_etape1_*.log
 ```
 Si `tail` répond `No such file`, le calcul n'a pas encore démarré.
 
@@ -69,16 +69,16 @@ Si `tail` répond `No such file`, le calcul n'a pas encore démarré.
 ```bash
 python3 code/main.py
 ```
-On lit `OPÉRATEUR : 1. ouvrir le PDF des pistes : …/1_flair_output/DJI_0042_M171_all_masks.pdf`.
+On lit `OPÉRATEUR : 1. ouvrir le PDF des pistes : …/20260508_DJI_0042_1_flair_output/20260508_DJI_0042_all_masks.pdf`.
 
-1. **Ouvrir le PDF** : dans l'explorateur de gauche, `indonesia` → `photo_id` → le site → le vol → la vidéo → `1_flair_output`, puis double-clic.
+1. **Ouvrir le PDF** : dans l'explorateur de gauche, `indonesia` → `photo_id` → le site → `date_vidéo` → `…_1_flair_output`, puis double-clic.
 2. **Noter les numéros** des pistes qui sont bien des dugongs.
 3. **Ouvrir le tableau** : clic droit sur `photo_id/videos_a_traiter.csv` → *Open With* → *Editor*. Pas en affichage tableau : une colonne ajoutée par mégarde arrête `main.py`.
 4. **Remplir la 3e case** de la ligne de la vidéo, puis `Cmd+S` (ou `Ctrl+S`).
 
 ```
-avant   DJI_0042_M171,/chemin/DJI_0042.MP4,,
-après   DJI_0042_M171,/chemin/DJI_0042.MP4,1 3,
+avant   DJI_0042,/chemin/DJI_0042.MP4,,
+après   DJI_0042,/chemin/DJI_0042.MP4,1 3,
 ```
 Les numéros sont séparés par un **espace**, jamais par une virgule. Si aucune piste n'est bonne, écrire `aucun` et aller à [Cliquer l'animal](#cliquer-lanimal).
 
@@ -87,11 +87,11 @@ Les numéros sont séparés par un **espace**, jamais par une virgule. Si aucune
 ```bash
 python3 code/main.py
 ```
-On lit `COMMANDE : sbatch --job-name=flair2_DJI_0042_M171 … garder 1,3'`. Copier la ligne depuis `sbatch`, coller, Entrée.
+On lit `COMMANDE : sbatch --job-name=flair2_20260508_DJI_0042 … garder 1,3'`. Copier la ligne depuis `sbatch`, coller, Entrée.
 
 Suivre jusqu'à `=== FIN NORMALE`, puis `Ctrl+C` :
 ```bash
-tail -f photo_id/*/*/$NOM/1_flair_output/*etape2*.log
+tail -f photo_id/*/*_$NOM/*_1_flair_output/*_etape2_*.log
 ```
 
 ## 4. Vérifier le tracking ✋
@@ -100,7 +100,7 @@ Dans l'explorateur de gauche, ouvrir le dossier `indonesia`, puis bouton **+** �
 ```python
 import sys; sys.path.insert(0, "code/outils")
 from visionner_videos import grille
-grille(["DJI_0042_M171"])
+grille(["DJI_0042"])
 ```
 Regarder **toute** la vidéo : le masque coloré reste-t-il sur le bon animal ?
 
@@ -110,9 +110,9 @@ python3 code/main.py
 On lit deux lignes proposées :
 ```
 par, si le tracking est bon :
-   DJI_0042_M171,…,1 3,valide 20261208_110000
+   DJI_0042,…,1 3,valide 20261208_110000
 ou, sinon, avec les images où recliquer l'animal (numéros ou m:ss) :
-   DJI_0042_M171,…,1 3,annoter 990 1:39 20261208_110000
+   DJI_0042,…,1 3,annoter 990 1:39 20261208_110000
 ```
 Recopier **une** des deux dans le tableau, puis enregistrer. Le dernier nombre est le repère de la vidéo regardée : le garder tel qu'affiché. Avec `annoter`, remplacer `990 1:39` par les moments où le tracking se trompe, par exemple `0:12 1:05`.
 
@@ -121,7 +121,7 @@ Recopier **une** des deux dans le tableau, puis enregistrer. Le dernier nombre e
 ```bash
 python3 code/main.py
 ```
-On lit `COMMANDE : bash code/etapes/1_flair/lancer_segmentation_etape2.sh DJI_0042_M171 valider`.
+On lit `COMMANDE : bash code/etapes/1_flair/lancer_segmentation_etape2.sh 20260508_DJI_0042 valider`.
 
 Copier depuis `bash`, coller, Entrée. **Cette commande efface les images extraites de la vidéo** (la vidéo d'origine n'est pas touchée).
 
@@ -134,7 +134,7 @@ python3 code/main.py
 ```
 Tout en bas, on lit `SCORE :` puis une ligne `sbatch --job-name=chaine_score …`. Copier, coller, Entrée.
 ```bash
-tail -f photo_id/*/*/$NOM/2_frame_selection/chaine.log
+tail -f photo_id/*/*_$NOM/*_2_frame_selection/*_chaine.log
 ```
 Attendre `=== FIN NORMALE`, puis `Ctrl+C`.
 
@@ -157,10 +157,10 @@ Seulement après `aucun` (étape 2) ou `annoter` (étape 4).
 
 1. **Après `aucun` seulement** : `python3 code/main.py` affiche un `sbatch` qui finit par `aucun`. Le lancer, puis attendre `=== FIN (carnet prêt)` (`Ctrl+C` ensuite) :
    ```bash
-   tail -f photo_id/*/*/$NOM/1_flair_output/*etape2*.log
+   tail -f photo_id/*/*_$NOM/*_1_flair_output/*_etape2_*.log
    ```
    Après `annoter`, le carnet est déjà préparé : passer au point 2.
-2. `python3 code/main.py` donne le chemin du carnet `annotation_DJI_0042_M171.ipynb`. L'ouvrir.
+2. `python3 code/main.py` donne le chemin du carnet `20260508_DJI_0042_annotation.ipynb`. L'ouvrir.
 3. Exécuter la **1re cellule** (`Maj+Entrée`).
 4. Choisir l'**image**, puis l'animal (**Je clique sur** : `ind_1`, `ind_2`…), et cliquer sur son corps. Le même `ind_` désigne le même animal sur toutes les images ; **+ individu** en ajoute un troisième. **annuler** retire le dernier point.
 5. Exécuter la **2e cellule** : elle enregistre. Sans elle, rien n'est gardé.

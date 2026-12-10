@@ -11,6 +11,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 from orienter_masques import analyser_forme, dessiner_seul, orienter, MARGE_DESSIN
 from seuils_absolus_masques import nom_complet
+sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
+import chemins
 
 LARGEUR = 1920            # largeur des images de FLAIR et des masques
 # pixels retirés au bord du masque, mesurés sur l'image 4K (paquets de référence des encadrants)
@@ -43,7 +45,7 @@ class ImagesFlair:
 
         Args:
             chemin_video (str): vidéo d'origine.
-            temps (dict): contenu de temps_<vidéo>.json (debut_s, images_par_seconde).
+            temps (dict): contenu de <date>_<vidéo>_temps.json (debut_s, images_par_seconde).
         """
         cap = cv2.VideoCapture(chemin_video)
         self.largeur, self.hauteur = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -99,19 +101,17 @@ def chemin_de_la_video(nom):
         nom (str): nom complet de la vidéo (dossier FLAIR).
 
     Returns:
-        tuple: (dossier des masques élagués de FLAIR, chemin de la vidéo, contenu de temps_<nom>.json) ; arrêt si la vidéo est
+        tuple: (dossier des masques élagués de FLAIR, chemin de la vidéo, contenu de <date>_<nom>_temps.json) ; arrêt si la vidéo est
         introuvable.
     """
-    sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-    import chemins
     # les masques viennent de FLAIR, la vidéo est lue à sa place d'origine
     flair = chemins.flair(nom)
     video = chemins.video_d_origine(nom)
     if not os.path.exists(video):
-        sys.exit(f"STOP : vidéo introuvable : {video or f'temps_{nom}.json absent ou sans chemin de vidéo'}")
-    with open(os.path.join(flair, f"temps_{nom}.json"), encoding="utf-8") as f:
+        sys.exit(f"STOP : vidéo introuvable : {video or f'{nom}_temps.json absent ou sans chemin de vidéo'}")
+    with open(chemins.fichier(flair, "temps.json"), encoding="utf-8") as f:
         temps = json.load(f)
-    return os.path.join(flair, f"masques_gardes_{nom}"), video, temps
+    return chemins.fichier(flair, "masques_gardes"), video, temps
 
 
 def corps_oriente(polygones, echelle):
@@ -165,7 +165,7 @@ def traiter_video(court, lignes, chemin_video, dossier_masques, sortie, *, ouvri
     """Fait les recadrages d'une vidéo, tête à droite, à la résolution de la vidéo.
 
     Args:
-        court (str): nom de la vidéo (nom du sous-dossier de sortie).
+        court (str): identifiant <date>_<nom> de la vidéo (nom du sous-dossier de sortie).
         lignes (list[dict]): masques retenus (video, piste, image, temps_s, ...).
         chemin_video (str): vidéo d'origine.
         dossier_masques (str): dossier des masques élagués de FLAIR.
@@ -178,7 +178,7 @@ def traiter_video(court, lignes, chemin_video, dossier_masques, sortie, *, ouvri
     """
     cap = ouvrir(chemin_video)
     echelle = (cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 3840) / 1920.0
-    dossier_png, dossier_npy = os.path.join(sortie, court, "recadrages"), os.path.join(sortie, court, "masques")
+    dossier_png, dossier_npy = os.path.join(sortie, court, f"{court}_recadrages"), os.path.join(sortie, court, f"{court}_masques")
     os.makedirs(dossier_png), os.makedirs(dossier_npy)
     # une image peut contenir plusieurs animaux : on les regroupe
     par_image = {}
@@ -197,7 +197,7 @@ def traiter_video(court, lignes, chemin_video, dossier_masques, sortie, *, ouvri
             comptes["sans_image"] += len(par_image[n])
             continue
         # les contours de FLAIR pour cette image, un par piste
-        polygones_n = np.load(os.path.join(dossier_masques, f"frame_{n}.npy"), allow_pickle=True).item()
+        polygones_n = np.load(chemins.fichier(dossier_masques, f"frame_{n}.npy"), allow_pickle=True).item()
         for l in par_image[n]:
             p = int(l["piste"])
             if p not in polygones_n:
@@ -222,8 +222,8 @@ def traiter_video(court, lignes, chemin_video, dossier_masques, sortie, *, ouvri
                                 matrice_tx=infos["matrice_tx"], matrice_ty=infos["matrice_ty"],
                                     origine_x_1920=round(float(origine[0]), 3), origine_y_1920=round(float(origine[1]), 3),
                                 recadrage_largeur_px=taille[0], recadrage_hauteur_px=taille[1],
-                                fichier_recadrage=f"{court}/recadrages/{nom}.png",
-                                fichier_masque=f"{court}/masques/{nom}.npy"))
+                                fichier_recadrage=f"{court}/{court}_recadrages/{nom}.png",
+                                fichier_masque=f"{court}/{court}_masques/{nom}.npy"))
     cap.release()
     return sorties, comptes
 
@@ -257,7 +257,7 @@ def principal(argv=None):
         sys.exit("STOP : aucune vidéo à traiter.")
     os.makedirs(a.sortie)
     comptes_total, total = {}, 0
-    with open(os.path.join(a.sortie, "recadrages_orientes.csv"), "w", newline="", encoding="utf-8") as f:
+    with open(chemins.fichier(a.sortie, "recadrages_orientes.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, COLONNES)
         w.writeheader()
         # une vidéo après l'autre ; le tableau se remplit au fur et à mesure
@@ -277,7 +277,7 @@ def principal(argv=None):
                "date": datetime.datetime.now().isoformat(timespec="seconds"),
                "empreintes": {f: hashlib.sha256(open(os.path.join(ICI, f), "rb").read()).hexdigest()[:16]
                               for f in ("recadrages_orientes.py", "orienter_masques.py") if os.path.exists(os.path.join(ICI, f))}},
-              open(os.path.join(a.sortie, "provenance.json"), "w"), indent=2, ensure_ascii=False)
+              open(chemins.fichier(a.sortie, "provenance.json"), "w"), indent=2, ensure_ascii=False)
     print(f"total : {total} recadrages ; écrit : {a.sortie}")
 
 

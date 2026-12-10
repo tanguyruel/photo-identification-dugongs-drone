@@ -85,13 +85,14 @@ with tempfile.TemporaryDirectory() as t:
     s9 = os.path.join(t, "s9")
     P.main(["--top-csv", top, "--recadrages", r1, "--sortie", s9])
     assert os.path.exists(os.path.join(s9, "recadrages_orientes.csv")) and not os.path.exists(os.path.join(s9, "identites_pistes.csv")), "9. sans identités"
-    # 10-12. vol lu dans le nom du vol de Laura (chemin d'origine noté dans <racine>/<site>/<date>_<vidéo>/1_flair_output/
-    # temps_<vidéo>.json) quand le nom de la vidéo n'a pas de _M<n> ; le DERNIER _M<n>_ du nom du vol (piège : MAN_M4_..._M63_)
+    # 10-12. vol lu dans le nom du vol de Laura (chemin d'origine noté dans <racine>/<site>/<date>_<vidéo>/<date>_<vidéo>_1_flair_output/
+    # <date>_<vidéo>_temps.json) quand le nom de la vidéo n'a pas de _M<n> ; le DERNIER _M<n>_ du nom du vol (piège : MAN_M4_..._M63_)
     def dossier_video(racine, date, video, vol):
-        """Fabrique le dossier d'une vidéo avec son temps_<vidéo>.json, dont le chemin d'origine porte le nom du vol."""
-        d = os.path.join(racine, "sangihe", date + "_" + video, "1_flair_output")
+        """Fabrique le dossier d'une vidéo avec son <date>_<vidéo>_temps.json, dont le chemin d'origine porte le nom du vol."""
+        ident = date + "_" + video
+        d = os.path.join(racine, "sangihe", ident, ident + "_1_flair_output")
         os.makedirs(d)
-        with open(os.path.join(d, "temps_%s.json" % video), "w") as f:
+        with open(os.path.join(d, ident + "_temps.json"), "w") as f:
             json.dump({"video": "/laura/Scientific/%s/Bukide/%s/%s.MP4" % (date, vol, video)}, f)
 
     def stop(sortie, *plus):
@@ -129,6 +130,8 @@ with tempfile.TemporaryDirectory() as t:
     assert D({"0003_V": "M57"}, {"DJI_20251110105329_0003_V_M49"}) == [], "13. même numéro, autre vol (M57 noté, M49 dans le nom) : pas d'arrêt"
     assert D({}, {"DJI_0972", "DJI_0972_M164", "0003_V", "DJI_20251111074616_0003_V_M63"}) == [], "13. noms du TOP entre eux (dossiers FLAIR réels) : jamais d'arrêt"
     assert D({"DJI_0972": "M67"}, {"DJI_0972", "DJI_0972_M164"}) == [], "13. nom des identités présent dans le top : pas d'arrêt"
+    assert D({"DJI_0042_M171": "M171"}, {"20260508_DJI_0042"}) == [("DJI_0042_M171", "20260508_DJI_0042")], "13. ancien nom avec _M<n> contre <date>_<nom> : périmé"
+    assert D({"20260214_DJI_0972": "M67"}, {"20260509_DJI_0972"}) == [], "13. même nom à deux dates : pas d'arrêt"
     # 14. en-tête seul : aucun animal connu
     miss14 = os.path.join(t, "man14")
     dossier_video(miss14, "20251105", entier, "MAN_M4_X_M49_F1")

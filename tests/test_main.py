@@ -56,34 +56,38 @@ with tempfile.TemporaryDirectory() as r:
     assert shlex.split(shlex.split(commande)[-1])[3] == video       # un chemin avec espace est transmis intact
     assert voir(chemin=os.path.relpath(video, r))[0] == "COMMANDE"  # chemin relatif à truel/indonesia accepté
     sortie = chemins.flair("V1", video)
-    log1 = os.path.join(sortie, "V1_etape1_20260101_000000.log")
+    log1 = chemins.fichier(sortie, "etape1_20260101_000000.log")
     ecrire(log1, "=== FLAIR")
     assert voir()[0] == "ATTENTE"                                   # étape 1 en cours
     ecrire(log1, "=== FLAIR\n=== ÉCHEC code 1\netape1 5")
     assert voir()[0] == "PROBLÈME"                                  # étape 1 en échec
     ecrire(log1, "=== FIN NORMALE")
-    ecrire(os.path.join(sortie, "V1_all_masks.pdf"))
+    ecrire(chemins.fichier(sortie, "all_masks.pdf"))
     assert voir()[0] == "OPÉRATEUR"                                 # choix des pistes
     assert "garder 2,5" in voir("2 5")[1] and voir("aucun")[1].endswith("V1 aucun'")
-    log2 = os.path.join(sortie, "V1_etape2_20260101_000001.log")
+    log2 = chemins.fichier(sortie, "etape2_20260101_000001.log")
     ecrire(log2, "=== FIN (carnet prêt)", 1000)
     assert voir("aucun")[0] == "OPÉRATEUR"                          # carnet d'annotation à remplir
-    ecrire(os.path.join(sortie, "points_V1.json"), date=1500)
+    ecrire(chemins.fichier(sortie, "points.json"), date=1500)
     # points posés après le carnet : étape 2 relancée avec eux
     assert " points " in voir("aucun")[1]
     ecrire(log2, "=== FIN NORMALE", 1000)
     assert voir("2")[0] == "PROBLÈME"                               # étape 2 finie sans vidéo suivie
-    ecrire(os.path.join(sortie, "tracked_V1.mp4"))
+    ecrire(chemins.fichier(sortie, "tracked.mp4"))
     assert voir("2")[0] == "OPÉRATEUR"                              # vidéo suivie à regarder
     assert voir("2", "valide 20250101_000000")[0] == "OPÉRATEUR"    # verdict d'une vidéo suivie plus ancienne : ignoré
     assert voir("2", "valide 20260101_000001")[1].endswith("V1 valider")
     assert voir("2", "annoter 990 1:39 20260101_000001")[1].endswith("V1 annoter 990 1:39")
-    # même nom, autre vol
-    assert voir("2", "valide 20260101_000001", video.replace("20260101", "20260102"))[0] == "PROBLÈME"
+    # même nom, même date, autre vol noté par FLAIR
+    temps = chemins.fichier(sortie, "temps.json")
+    ecrire(temps, json.dumps({"video": video.replace("MAN_X_M1", "MAN_X_M2")}))
+    genre, texte = voir("2", "valide 20260101_000001")
+    assert genre == "PROBLÈME" and "autre vol" in texte, texte
+    ecrire(temps, json.dumps({"video": video}))
     ecrire(log2, "STOP : résultats finaux incomplets, rien n'est effacé")
     assert voir()[0] == "PROBLÈME"                                  # étape 2 en échec
     ecrire(log2, "=== FIN NORMALE", 1000)
-    ecrire(os.path.join(sortie, "V1_etape2_20260101_000002.log"), "=== FIN (validé)", 3000)
+    ecrire(chemins.fichier(sortie, "etape2_20260101_000002.log"), "=== FIN (validé)", 3000)
     # un score se compare au calcul des masques, pas à la validation
     assert voir() == ("VALIDÉE", log2)
     print("1. étape 1 (FLAIR), tous les états : OK")
@@ -119,23 +123,23 @@ with tempfile.TemporaryDirectory() as r:
     assert "code/etapes/2_frame_selection/lancer_selection.sh" in bil()
     assert "file SLURM non consultée" in bil(file=None)
     assert "lancer_selection.sh" not in bil(file={"chaine_score"})
-    assert "travail dans la file" in bil(file={"flair2_V1"})
+    assert "travail dans la file" in bil(file={"flair2_20260101_V1"})
     selection = chemins.dossier("selection", "V1", video)
-    chaine = os.path.join(selection, "chaine.log")
+    chaine = chemins.fichier(selection, "chaine.log")
     entete = "=== chaîne score : V1 (2026) ;\n"
     ecrire(chaine, entete + "=== FIN NORMALE (1)\n", 500)           # sélection antérieure aux masques actuels
-    assert "lancer_selection.sh V1" in bil()
+    assert "lancer_selection.sh 20260101_V1" in bil()
     ecrire(chaine, entete, 1500)
     assert "chaîne de score non finie" in bil()
     ecrire(chaine, entete + "=== FIN NORMALE (1)\n", 1500)
     vide = bil()
     assert "aucune image retenue" in vide and "lancer_" not in vide.split("V1\n")[1]
 
-    def noter(chemin, reflets, cle="V1 p2", n=10):
+    def noter(chemin, reflets, cle="20260101_V1 p2", n=10):
         """Écrit un faux parametres.json de score (seuil de reflets, piste, nombre de frames notées)."""
         ecrire(chemin, json.dumps({"reflets_max_pct": reflets, "frames_notees_par_piste": {cle: n}}), 1500)
 
-    score = os.path.join(selection, "score", "parametres.json")
+    score = chemins.fichier(chemins.fichier(selection, "score"), "parametres.json")
     for reflets in (None, 5.0):                                      # sans filtre ou autre seuil
         noter(score, reflets)
         assert "score fait" not in bil() and "renommer le dossier" in bil(), reflets
@@ -151,10 +155,10 @@ with tempfile.TemporaryDirectory() as r:
     ident = os.path.join(r, "identites.csv")
     ecrire(ident, "video,piste,animal,vol,source\n")
     avec = bil(identites=ident)
-    assert "code/etapes/4_matching/lancer_appariement.sh" in avec and f"{ident} V1" in avec, avec
+    assert "code/etapes/4_matching/lancer_appariement.sh" in avec and f"{ident} 20260101_V1" in avec, avec
     assert "lancer_appariement.sh" not in bil(file={"sift"}, identites=ident)
     sift = os.path.join(r, "divers", "sift_x")
-    ecrire(os.path.join(sift, "top10_fusion.csv"), "video,piste,image\nV1,2,1\n", 2000)
+    ecrire(os.path.join(sift, "top10_fusion.csv"), "video,piste,image\n20260101_V1,2,1\n", 2000)
     ecrire(os.path.join(sift, "sift.log"), "=== SIFT : x\n", 2000)
     assert "SIFT non fini" in bil(identites=ident)
     ecrire(os.path.join(sift, "sift.log"), "=== SIFT : x\n=== FIN NORMALE (1)\n", 500)   # antérieur au score
@@ -165,12 +169,12 @@ with tempfile.TemporaryDirectory() as r:
     # une 2e vidéo, scorée et jamais comparée : le matching repart avec TOUTES les vidéos scorées
     deux = [dict(video=n, chemin=video.replace("V 1", n), pistes="2,5", verdict="valide 20260101_000001") for n in ("V1", "V2")]
     for nom_v, suite in (("etape1", "000000"), ("etape2", "000001")):
-        ecrire(os.path.join(chemins.flair("V2", deux[1]["chemin"]), f"V2_{nom_v}_20260101_{suite}.log"), "=== FIN NORMALE", 1000)
-    ecrire(os.path.join(chemins.flair("V2"), "tracked_V2.mp4"))
-    ecrire(os.path.join(chemins.flair("V2"), "V2_etape2_20260101_000002.log"), "=== FIN (validé)", 1200)
-    ecrire(os.path.join(chemins.dossier("selection", "V2"), "chaine.log"), "=== FIN NORMALE\n", 1500)
-    noter(os.path.join(chemins.dossier("selection", "V2"), "score", "parametres.json"), 8.0, "V2 p1")
-    assert f"{ident} V1 V2" in bilan(chemins, deux, set(), identites=ident)
+        ecrire(chemins.fichier(chemins.flair("V2", deux[1]["chemin"]), f"{nom_v}_20260101_{suite}.log"), "=== FIN NORMALE", 1000)
+    ecrire(chemins.fichier(chemins.flair("V2"), "tracked.mp4"))
+    ecrire(chemins.fichier(chemins.flair("V2"), "etape2_20260101_000002.log"), "=== FIN (validé)", 1200)
+    ecrire(chemins.fichier(chemins.dossier("selection", "V2"), "chaine.log"), "=== FIN NORMALE\n", 1500)
+    noter(chemins.fichier(chemins.fichier(chemins.dossier("selection", "V2"), "score"), "parametres.json"), 8.0, "20260101_V2 p1")
+    assert f"{ident} 20260101_V1 20260101_V2" in bilan(chemins, deux, set(), identites=ident)
     noter(score, 8.0, n=0)
     zero = bil(identites=ident)                                      # aucune frame sous 8 % : rien à passer à SIFT
     assert "aucune image" in zero and "lancer_appariement.sh" not in zero
@@ -189,6 +193,9 @@ with tempfile.TemporaryDirectory() as r:
         except SystemExit:
             continue
         raise AssertionError(f"accepté : {faux}")
+    # même nom à deux dates : deux vidéos différentes, acceptées
+    assert len(M.verifier_videos([dict(video="V1", chemin=f"/l/Scientific/{d}/V1.MP4", pistes="", verdict="")
+                                  for d in ("20260101", "20260102")])) == 2
     print("5. fichier des vidéos vérifié : OK")
 
     # 6. --executer sans file SLURM : refus. Pourquoi : sans squeue, main.py ne voit pas les calculs en cours et

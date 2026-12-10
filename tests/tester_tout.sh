@@ -12,5 +12,10 @@ lancer() {   # lance un test ; $1 = fichier, $2 = option éventuelle (--test pou
 for t in $(git ls-files 'test_*.py' '*/test_*.py'); do lancer "$t"; done
 lancer config/chemins.py --test                              # autotests intégrés aux programmes
 lancer etapes/4_matching/tableau_candidates.py --test
+# les programmes FLAIR demandent un GPU et aucun test ne les importe : au moins, tout .py doit se compiler
+if "$PY" -B -c 'import subprocess
+for f in subprocess.check_output(["git", "ls-files", "*.py"], text=True).split():
+    compile(open(f, encoding="utf-8").read(), f, "exec")'; then echo "OK    compilation de tous les .py"
+else echo "ÉCHEC compilation"; echecs=$((echecs + 1)); fi
 echo "$echecs échec(s)"
 exit $((echecs > 0))

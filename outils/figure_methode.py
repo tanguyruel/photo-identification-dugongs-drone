@@ -1,5 +1,5 @@
 """Rôle   : fabrique les images des README à partir de résultats déjà calculés.
-Entrée : une sélection (2_frame_selection/) ou un matching.
+Entrée : une sélection (<date>_<vidéo>_2_frame_selection/) ou un matching.
 Sortie : une image .jpg.
 Usage  : python figure_methode.py <sélection> <image.jpg> | <matching> <image.jpg> --animal <nom>
 """
@@ -17,6 +17,8 @@ import forme_masques as S
 import mesures_zone as M
 import points_cles_dans_la_piste as SA
 import recadrages_orientes as RO
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config"))
+import chemins
 
 REFLETS_MAX = 8.0          # le même seuil que lancer_selection.sh
 VERT, ROSE = (0, 255, 0), (255, 0, 255)
@@ -26,12 +28,15 @@ def lire(*chemin):
     """Lit un fichier CSV.
 
     Args:
-        *chemin (str): morceaux du chemin du fichier.
+        *chemin (str): dossier, puis les sous-dossiers et le fichier SANS le <date>_<nom>_ du début (ajouté sous un dossier de vidéo).
 
     Returns:
         list[dict]: une ligne par dictionnaire.
     """
-    with open(os.path.join(*chemin), newline="", encoding="utf-8") as f:
+    p = chemin[0]
+    for morceau in chemin[1:]:
+        p = chemins.fichier(p, morceau)
+    with open(p, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -83,8 +88,9 @@ def recadrage(dossier, ligne, montrer_reflets=False):
         tuple: (recadrage RGB seul, recadrage RGB avec la zone).
     """
     r = next(l for l in lire(dossier, "recadrages", "recadrages_orientes.csv") if cle(l) == cle(ligne))
-    bgr = cv2.imread(os.path.join(dossier, "recadrages", r["fichier_recadrage"]))
-    masque = np.load(os.path.join(dossier, "recadrages", r["fichier_masque"])) > 0
+    base = chemins.fichier(dossier, "recadrages")
+    bgr = cv2.imread(os.path.join(base, r["fichier_recadrage"]))
+    masque = np.load(os.path.join(base, r["fichier_masque"])) > 0
     b, m = M.normaliser(bgr, masque)
     zone = S.zone_de_mesure(m, **S.ZONES["mesure"])
     annote = b.copy()
@@ -116,7 +122,7 @@ def image_et_masque(ligne):
                        interpolation=cv2.INTER_AREA)
     cap.release()
     polygones = [np.asarray(p, np.int32) for p in
-        np.load(os.path.join(dossier_masques, f"frame_{n}.npy"), allow_pickle=True).item()[int(ligne["piste"])]]
+        np.load(chemins.fichier(dossier_masques, f"frame_{n}.npy"), allow_pickle=True).item()[int(ligne["piste"])]]
     # le zoom autour de l'animal, et le cadre sur l'image entière
     x, y, l, h = cv2.boundingRect(np.vstack(polygones))
     marge = max(l, h) // 3

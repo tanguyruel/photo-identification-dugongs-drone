@@ -12,6 +12,8 @@ sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(ICI, "..", "3_sift"))   # fonctions_sift.py et points_cles_dans_la_piste.py sont dans 3_sift/
 import fonctions_sift as ST
 import points_cles_dans_la_piste as SA
+sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
+import chemins
 
 
 def nom_piste(im):
@@ -31,7 +33,7 @@ def selection(images, p, k, ecart):
 
     Args:
         images (list[dict]): images du SIFT fait dans les pistes.
-        p (dict): contenu de paires.npz (i, j, dt, inliers et appariements de Lowe dans chaque sens).
+        p (dict): contenu de <date>_<nom>_paires.npz (i, j, dt, inliers et appariements de Lowe dans chaque sens).
         k (int): nombre de paires gardées par piste.
         ecart (float): écart de temps minimal entre les deux images d'une paire (s).
 
@@ -120,9 +122,9 @@ def verifier_reglages(dossier, points):
         points (int): nombre de points-clés de ce lancement.
 
     Returns:
-        dict: contenu de son parametres.json ; arrêt si un réglage diffère.
+        dict: contenu de son <date>_<nom>_parametres.json ; arrêt si un réglage diffère.
     """
-    parametres = json.load(open(os.path.join(dossier, "parametres.json"), encoding="utf-8"))
+    parametres = json.load(open(chemins.fichier(dossier, "parametres.json"), encoding="utf-8"))
     anciens = parametres.get("reglages_sift", {})
     if parametres["points"] != points:
         sys.exit("STOP : %s a été calculé avec %d points, pas %d" % (dossier, parametres["points"], points))
@@ -152,13 +154,13 @@ def charger_videos(a):
         parametres = verifier_reglages(dossier, a.points)
         les_siennes, _ = SA.construire(argparse.Namespace(scores_csv=scores, recadrages_dossier=recadrages))
         # les images doivent être celles que l'étape 3 a comparées, dans le même ordre
-        lignes = ST.lire_csv(os.path.join(dossier, "images.csv"))
+        lignes = ST.lire_csv(chemins.fichier(dossier, "images.csv"))
         attendues = [(im["video"], im["piste"], im["image"]) for im in les_siennes]
         ecrites = [(l["video"], str(int(float(l["piste"]))), int(float(l["image"]))) for l in lignes]
         if ecrites != attendues:
-            sys.exit("STOP : images.csv de %s ne correspond pas aux images reconstruites depuis %s et %s"
+            sys.exit("STOP : le images.csv de %s ne correspond pas aux images reconstruites depuis %s et %s"
                      % (dossier, scores, recadrages))
-        choix = selection(les_siennes, np.load(os.path.join(dossier, "paires.npz")), a.paires, a.ecart)
+        choix = selection(les_siennes, np.load(chemins.fichier(dossier, "paires.npz")), a.paires, a.ecart)
         # les paires internes restent listées ; seules les images comparées entre pistes changent
         if a.toutes_les_images:
             for nom, s in choix.items():

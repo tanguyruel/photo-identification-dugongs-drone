@@ -4,7 +4,7 @@ Pour chaque piste, on cherche les images d'autres pistes qui lui ressemblent le 
 
 | Entre | Sort |
 |---|---|
-| les images retenues par la sélection, les identités déjà connues | le top 5 de chaque piste, dans `<vidéo>/4_matching_output/` |
+| les images retenues par la sélection, les identités déjà connues | le top 5 de chaque piste, dans `<date>_<vidéo>_4_matching_output/` |
 
 ## Lancer
 
@@ -32,7 +32,7 @@ Une piste qui n'a aucune paire à 5 secondes d'écart est sautée, avec un messa
 
 ### Lire le résultat
 
-Dans `<vidéo>/4_matching_output/`, un tableau par lancement, avec les pistes de la vidéo ; les anciens restent. Le tableau de toutes les pistes est dans `<sortie>/top5_interpistes/`. La colonne `categorie` dit ce que l'on sait déjà :
+Dans `<date>_<vidéo>_4_matching_output/`, un tableau par lancement, avec les pistes de la vidéo ; les anciens restent. Le tableau de toutes les pistes est dans `<sortie>/top5_interpistes/`. La colonne `categorie` dit ce que l'on sait déjà :
 
 | Valeur | Sens |
 |---|---|

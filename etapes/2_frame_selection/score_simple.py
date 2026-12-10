@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Rôle   : écarte les images à reflets, note les autres et garde le top 10 % de chaque piste.
-Entrée : mesures_zone.csv.
-Sortie : scores_simples.csv, top10_par_piste.csv, parametres.json.
+Entrée : <date>_<nom>_mesures_zone.csv.
+Sortie : <date>_<nom>_scores_simples.csv, _top10_par_piste.csv, _parametres.json.
 Usage  : python score_simple.py --mesures-dossier DOSSIER --sortie DOSSIER --reflets-max 8
 """
-import argparse, csv, datetime, hashlib, json, math, os, sys
+import argparse, csv, datetime, glob, hashlib, json, math, os, sys
 import numpy as np
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
+sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
+from chemins import fichier
 
 PART, MINIMUM = 0.10, 40
 # les 4 critères, à poids égaux : (nom affiché, colonne de mesures_zone.csv, signe : +1 = plus grand est meilleur)
@@ -21,7 +23,7 @@ PLAFOND_Z = 3.0
 
 
 def lire_mesures(dossier):
-    """Lit mesures_zone.csv d'un dossier (ou de ses sous-dossiers).
+    """Lit le fichier <date>_<nom>_mesures_zone.csv d'un dossier (ou de ses sous-dossiers).
 
     Args:
         dossier (str): dossier de sortie de mesures_zone.py.
@@ -30,11 +32,10 @@ def lire_mesures(dossier):
         dict: {(vidéo, piste): images valides (sortie de preparer)}.
     """
     # un seul tableau de mesures, ou un par sous-dossier
-    chemins = [os.path.join(dossier, "mesures_zone.csv")] if os.path.exists(os.path.join(dossier, "mesures_zone.csv")) else \
-        sorted(os.path.join(dossier, d, "mesures_zone.csv") for d in os.listdir(dossier)
-            if os.path.exists(os.path.join(dossier, d, "mesures_zone.csv")))
+    chemins = sorted(glob.glob(os.path.join(glob.escape(dossier), "*mesures_zone.csv"))) or \
+        sorted(glob.glob(os.path.join(glob.escape(dossier), "*", "*mesures_zone.csv")))
     if not chemins:
-        sys.exit(f"STOP : aucun mesures_zone.csv dans {dossier}.")
+        sys.exit(f"STOP : aucun fichier *mesures_zone.csv dans {dossier}.")
     brut = {}
     for chemin in chemins:
         with open(chemin, newline="", encoding="utf-8") as f:
@@ -235,15 +236,15 @@ def principal(argv=None):
     if not lignes:
         sys.exit("STOP : aucune image notée.")
     os.makedirs(a.sortie)
-    ecrire(os.path.join(a.sortie, "scores_simples.csv"), lignes)
-    ecrire(os.path.join(a.sortie, "top10_par_piste.csv"), [l for l in lignes if l["dans_le_top"] == "oui"])
+    ecrire(fichier(a.sortie, "scores_simples.csv"), lignes)
+    ecrire(fichier(a.sortie, "top10_par_piste.csv"), [l for l in lignes if l["dans_le_top"] == "oui"])
     # images valides AVANT le filtre des reflets
     valides = {f"{v} p{p}": len(pistes[(v, p)]["image"]) for v, p in sorted(pistes)}
     par_piste = {k: 0 for k in valides}
     for l in lignes:
         par_piste[f"{l['video']} p{l['piste']}"] += 1
     ecartees_reflets = {k: valides[k] - par_piste[k] for k in valides} if a.reflets_max is not None else {}
-    with open(os.path.join(a.sortie, "parametres.json"), "w", encoding="utf-8") as f:
+    with open(fichier(a.sortie, "parametres.json"), "w", encoding="utf-8") as f:
         json.dump({"criteres": [c[0] for c in CRITERES], "poids": "égaux", "plafond_z": PLAFOND_Z, "part": a.part, "minimum": a.minimum,
                    "mesures_dossier": a.mesures_dossier,
                    "reflets_max_pct": a.reflets_max, "frames_ecartees_par_les_reflets": ecartees_reflets,

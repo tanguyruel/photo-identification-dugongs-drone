@@ -11,6 +11,7 @@ Plan du fichier (chaque titre est entre deux lignes « ===== », on peut le cher
   ÉTAPE 2           pistes gardées ou clics, superposition, vidéo de tracking
 """
 import os
+import re
 import gc
 import time
 import shutil
@@ -192,17 +193,17 @@ if args.points:
 
 # Noms de fichiers : ceux du notebook, avec « example_video » remplacé par NOM
 # 1_flair_output/images_1920 (notebook : example_video)
+ID = chemins.identifiant(NOM, VIDEO if args.etape == 1 else None)   # <date>_<nom> : devant TOUS les noms de dossiers et de fichiers
 video_dir = chemins.images_1920(NOM, VIDEO if args.etape == 1 else None)
-output_txt = f"keep_boxes_{NOM}.txt"
-output_dir_prefix = f"masques_proposes_{NOM}"
-# nom de la vidéo EN TÊTE (lisible dans les onglets de JupyterLab) ; avant : all_masks_{NOM}.pdf
-output_pdf_path = f"{NOM}_all_masks.pdf"
-pruned_output_dir = f"masques_gardes_{NOM}"
+output_txt = f"{ID}_keep_boxes.txt"
+output_dir_prefix = f"{ID}_masques_proposes"
+output_pdf_path = f"{ID}_all_masks.pdf"
+pruned_output_dir = f"{ID}_masques_gardes"
 # images temporaires de la vidéo de tracking (dossier), effacées à la fin
-output_overlaid_frames_dir = os.path.join(os.path.dirname(video_dir), f"tracked_{NOM}")
-output_video = f"tracked_{NOM}.mp4"
-grille_png = f"grille_{NOM}.png"  # remplace le plt.show() de la cellule 20
-clip_boites_dir = f"clip_boites_{NOM}"  # remplace le plt.show() de la cellule 28
+output_overlaid_frames_dir = os.path.join(os.path.dirname(video_dir), f"{ID}_tracked")
+output_video = f"{ID}_tracked.mp4"
+grille_png = f"{ID}_grille.png"  # remplace le plt.show() de la cellule 20
+box_dir = f"{ID}_box"  # une image par boîte gardée ; remplace le plt.show() de la cellule 28
 
 # Dossier de travail (remplace les cellules 1 et 2, qui montaient Google Drive) : un sous-dossier par vidéo
 RUN = chemins.flair(NOM, VIDEO if args.etape == 1 else None)  # <date>_<nom>/1_flair_output
@@ -520,7 +521,7 @@ def run_propagation(
 
             for b in range(len(frame_keep_boxes[a])):
                 i, j, bbox = frame_keep_boxes[a][b]
-                filename = os.path.join(output_dir, f'frame_{i * frame_gap}.npy')
+                filename = os.path.join(output_dir, f'{ID}_frame_{i * frame_gap}.npy')
                 mask_add = True
 
                 if os.path.exists(filename):
@@ -573,7 +574,7 @@ def run_propagation(
 
         for index in indices:
             if correct[index]:
-                filename = os.path.join(output_dir, f'frame_{(frame_gap * a) - 1}.npy')
+                filename = os.path.join(output_dir, f'{ID}_frame_{(frame_gap * a) - 1}.npy')
                 frame_segments_old_poly = np.load(filename, allow_pickle=True).item()
                 frame_segments_old = {k: polygons_to_mask(v, image_shape) for k, v in frame_segments_old_poly.items()}
                 bounding_box = get_bounding_box(frame_segments_old.get(index + 1))
@@ -657,7 +658,7 @@ def _propagate(predictor, inference_state, output_dir, start, max_frame, image_s
                 del frame_segments, out_obj_ids, out_mask_logits
 
     for out_frame_idx, new_segments in all_results.items():
-        file_path = os.path.join(output_dir, f'frame_{out_frame_idx}.npy')
+        file_path = os.path.join(output_dir, f'{ID}_frame_{out_frame_idx}.npy')
         try:
             old_segments = np.load(file_path, allow_pickle=True).item()
             old_segments.update(new_segments)
@@ -694,7 +695,7 @@ def display_mask_grid(n_per_mask, resize_factor, mask_dir, video_dir, image_shap
     for fname in tqdm(os.listdir(mask_dir), desc="Indexing masks"):
         if not fname.endswith(".npy"):
             continue
-        frame_index = int(fname.split("_")[1].split(".")[0])
+        frame_index = int(re.search(r"frame_(\d+)\.npy$", fname).group(1))   # <date>_<nom>_frame_<n>.npy
         fpath = os.path.join(mask_dir, fname)
         data = np.load(fpath, allow_pickle=True).item()
         for mask_num, mask_polygons in data.items():
@@ -751,7 +752,7 @@ def display_mask_grid(n_per_mask, resize_factor, mask_dir, video_dir, image_shap
             earliest = min(frame_indices)
             latest = max(frame_indices)
             # nom de la vidéo dans le titre de chaque page
-            fig.suptitle(f"{NOM} | Mask #{mask_num} | Frames {earliest}–{latest}", fontsize=14)
+            fig.suptitle(f"{ID} | Mask #{mask_num} | Frames {earliest}–{latest}", fontsize=14)
             plt.tight_layout()
             pdf.savefig(fig)  # notebook : plt.show()
             plt.close(fig)
@@ -837,7 +838,7 @@ def suivre_avec_points(fichier_points, dossier_images, dossier_sortie, device):
                 masques[image] = {int(i): mask_to_polygons((logits[k] > 0).cpu().numpy().squeeze()) for k,
                                   i in enumerate(ids)}
     for image, d in masques.items():
-        np.save(os.path.join(dossier_sortie, f"frame_{image}.npy"), d)
+        np.save(os.path.join(dossier_sortie, f"{ID}_frame_{image}.npy"), d)
     # le nombre d'individus, pour garder les pistes 1 à N
     return len(individus)
 
@@ -863,7 +864,7 @@ def suivre_avec_samannot(fichier_points, dossier_images, dossier_sortie, device)
     etiquettes = charger_points(annotateur, fichier_points, dossier_images)        # nos points -> un Label par individu
     annotateur.init_inference_state(dossier_images)
     # masques au format habituel de FLAIR
-    ecrire_masques(annotateur.propagate_to_all_keyframes(), etiquettes, dossier_sortie)
+    ecrire_masques(annotateur.propagate_to_all_keyframes(), etiquettes, dossier_sortie, prefixe=f"{ID}_")
     return len(etiquettes)
 
 
@@ -892,7 +893,7 @@ if args.etape == 1:
     # « hh:mm:ss », « mm:ss » ou « ss » -> secondes
     debut_s = sum(float(x) * 60 ** i for i, x in enumerate(reversed(DEBUT.split(":"))))
     json.dump({"video": VIDEO, "debut_s": debut_s, "images_par_seconde": IMAGES_PAR_SECONDE},
-              open(f"temps_{NOM}.json", "w"))
+              open(f"{ID}_temps.json", "w"))
 
     # ----- Cellule 17 : chargement des modèles -----
     print("Torch is cuda available:", torch.cuda.is_available())
@@ -957,7 +958,7 @@ if args.etape == 1:
     keep_boxes = []
     diag_clip = []  # diagnostic : probabilités de CLIP pour chaque boîte
     prompts = clip_prompts
-    os.makedirs(clip_boites_dir, exist_ok=True)
+    os.makedirs(box_dir, exist_ok=True)
 
     for i, (img, bboxes) in enumerate(zip(images, all_frames_bboxes)):
         crops = [img[y1:y2+1, x1:x2+1] for x1, y1, x2, y2 in bboxes]
@@ -980,15 +981,15 @@ if args.etape == 1:
 
                   # Save the cropped image (notebook : displayed with plt.show())
                   print("Second", i)
-                  plt.imsave(os.path.join(clip_boites_dir, f"{i:03d}_{j}.png"), crops[j])
+                  plt.imsave(os.path.join(box_dir, f"{ID}_{i:03d}_{j}.png"), crops[j])
                   gc.collect()
 
     # diagnostic : deux petits fichiers pour comprendre où l'animal est perdu
-    with open(f"diagnostic_sam_{NOM}.csv", "w") as f:
+    with open(f"{ID}_diagnostic_sam.csv", "w") as f:
         f.write("seconde,candidats_sam,apres_filtre_taille\n")
         for ligne in diag_sam:
             f.write(",".join(map(str, ligne)) + "\n")
-    with open(f"diagnostic_clip_{NOM}.csv", "w") as f:
+    with open(f"{ID}_diagnostic_clip.csv", "w") as f:
         f.write("seconde,boite,x1,y1,x2,y2," + ",".join(f"p{k}" for k in range(len(prompts))) + "\n")
         for ligne in diag_clip:
             f.write(",".join(map(str, ligne)) + "\n")
@@ -1038,11 +1039,11 @@ if args.etape == 1:
         image_shape=image.shape
     )
 
-    print(f"Étape 1 terminée. À regarder : {grille_png}, {clip_boites_dir}/ et {output_pdf_path}.")
+    print(f"Étape 1 terminée. À regarder : {grille_png}, {box_dir}/ et {output_pdf_path}.")
     print("Puis, selon ce que vous voyez dans le PDF :")
-    print(f"  - au moins un masque est bon : python -u segmenter_la_video.py --etape 2 --nom {NOM} --garder <numéros "
+    print(f"  - au moins un masque est bon : python -u segmenter_la_video.py --etape 2 --nom {ID} --garder <numéros "
           f"des masques à garder>")
-    print(f"  - aucun masque n'est bon     : python -u segmenter_la_video.py --etape 2 --nom {NOM} --garder aucun   "
+    print(f"  - aucun masque n'est bon     : python -u segmenter_la_video.py --etape 2 --nom {ID} --garder aucun   "
           f"(prépare l'annotation de 3 images)")
 
 
@@ -1060,10 +1061,10 @@ else:
         # creer_annotation.py a déjà écrit la raison (images absentes, vidéo trop courte...)
         if resultat.returncode != 0:
             sys.exit(resultat.returncode)
-        print(f"Aucun masque gardé. Ouvrez {chemins.flair(NOM)}/annotation_{NOM}.ipynb dans "
+        print(f"Aucun masque gardé. Ouvrez {chemins.fichier(chemins.flair(NOM), 'annotation.ipynb')} dans "
               f"JupyterLab, annotez, exécutez ses deux cellules, puis :")
-        print(f"python -u segmenter_la_video.py --etape 2 --nom {NOM} --points "
-              f"{chemins.flair(NOM)}/points_{NOM}.json")
+        print(f"python -u segmenter_la_video.py --etape 2 --nom {ID} --points "
+              f"{chemins.fichier(chemins.flair(NOM), 'points.json')}")
         sys.exit(0)
 
     # On retrouve ce que l'étape 1 gardait en mémoire dans le notebook (cellules 18 et 30)
@@ -1078,7 +1079,7 @@ else:
 
     # individus séparés par vos points : piste 1 = ind_1, piste 2 = ind_2...
     if args.points:
-        masques_source = f"masques_points_{NOM}"
+        masques_source = f"{ID}_masques_points"
         suivre = suivre_avec_samannot if args.methode == "samannot" else suivre_avec_points
         nb_individus = suivre(args.points, video_dir, masques_source, setup_device(device_pref))
         keep_keys = list(range(1, nb_individus + 1))
@@ -1140,7 +1141,7 @@ else:
 
     # ----- Cellule 48 : image par image -----
     for frame_idx in tqdm(range(min_frame, max_frame + 1), desc="Processing frames"):
-        mask_path = os.path.join(pruned_output_dir, f'frame_{frame_idx}.npy')
+        mask_path = os.path.join(pruned_output_dir, f'{ID}_frame_{frame_idx}.npy')
         masks = {}
 
         if os.path.exists(mask_path):

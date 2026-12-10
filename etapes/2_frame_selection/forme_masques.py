@@ -3,7 +3,7 @@ Entrée : un masque.
 Sortie : le corps sans nageoires, la zone du dos, la part du contour au bord, les pistes de petits.
 Usage  : importé par les programmes de l'étape 2.
 """
-import glob, os
+import glob, os, re
 
 import numpy as np
 import cv2
@@ -135,14 +135,14 @@ def lire_pistes(dossier):
     """Lit les masques de FLAIR d'un dossier.
 
     Args:
-        dossier (str): dossier des fichiers frame_<n>.npy ({piste: polygones} par image).
+        dossier (str): dossier des fichiers <date>_<nom>_frame_<n>.npy ({piste: polygones} par image).
 
     Returns:
         dict: {piste: {numéro d'image: polygones}}.
     """
     pistes = {}
-    for f in glob.glob(os.path.join(dossier, "frame_*.npy")):
-        image = int(os.path.basename(f)[6:-4])
+    for f in glob.glob(os.path.join(dossier, "*frame_*.npy")):             # <date>_<nom>_frame_<n>.npy
+        image = int(re.search(r"frame_(\d+)\.npy$", os.path.basename(f)).group(1))
         for piste, polys in np.load(f, allow_pickle=True).item().items():
             if polys:
                 pistes.setdefault(int(piste), {})[image] = polys

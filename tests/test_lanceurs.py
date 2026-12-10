@@ -28,13 +28,15 @@ DUGONG = [ellipse(600, 500, 300, 100), np.array([[860, 480], [1040, 480], [1040,
           ellipse(1080, 500, 90, 140)]
 
 
-def fabriquer(racine, nom, morceaux=1):
+def fabriquer(racine, nom, vol, morceaux=1):
     """Écrit une fausse vidéo et la sortie de FLAIR qui va avec ; morceaux=2 : aucune image ne passera les seuils."""
-    vol = "MAN_X_" + nom.split("_")[-1]
-    video = os.path.join(racine, "laura", "Sangihe-island-monitoring", "Scientific", "20260101", "Bukide", vol, nom + ".MP4")
-    flair = os.path.join(racine, "photo_id", "sangihe", "20260101_" + nom, "1_flair_output")
-    masques = os.path.join(flair, "masques_gardes_%s" % nom)
-    for d in (os.path.dirname(video), masques, os.path.join(flair, "infos_masques")):
+    video = os.path.join(racine, "laura", "Sangihe-island-monitoring", "Scientific", "20260101", "Bukide",
+                         "MAN_X_%s_F1" % vol, nom + ".MP4")
+    ident = "20260101_" + nom
+    flair = os.path.join(racine, "photo_id", "sangihe", ident, ident + "_1_flair_output")
+    masques = os.path.join(flair, ident + "_masques_gardes")
+    infos = os.path.join(flair, ident + "_infos_masques")
+    for d in (os.path.dirname(video), masques, infos):
         os.makedirs(d, exist_ok=True)
     rng = np.random.default_rng(3)
     bruit = cv2.GaussianBlur((rng.random((1080, 1920)) * 255).astype(np.float32), (0, 0), 3)
@@ -47,14 +49,14 @@ def fabriquer(racine, nom, morceaux=1):
     for _ in range(IMAGES):
         ecrivain.write(image)
     ecrivain.release()
-    with open(os.path.join(flair, "temps_%s.json" % nom), "w") as f:
+    with open(os.path.join(flair, ident + "_temps.json"), "w") as f:
         json.dump({"video": video, "debut_s": 0, "images_par_seconde": 10}, f)
-    with open(os.path.join(flair, "infos_masques", "infos_masques.csv"), "w", newline="") as f:
+    with open(os.path.join(infos, ident + "_infos_masques.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(COLS_INFOS)
         for n in range(IMAGES):
             w.writerow([1, n, n * 2.0, "" if n == 0 else 0.9, 0.0, 100.0, 500.0, morceaux, 0])   # 2 s entre deux images
-            np.save(os.path.join(masques, "frame_%d.npy" % n), {1: DUGONG}, allow_pickle=True)
+            np.save(os.path.join(masques, "%s_frame_%d.npy" % (ident, n)), {1: DUGONG}, allow_pickle=True)
 
 
 def lancer(script, *args):
@@ -71,44 +73,46 @@ def lire(chemin):
 with tempfile.TemporaryDirectory() as t:
     ENV = dict(os.environ, PHOTOID_TRUEL=t, PY=sys.executable, PYTHONDONTWRITEBYTECODE="1")
     racine = os.path.join(t, "indonesia")
-    fabriquer(racine, "V1_M1")
-    fabriquer(racine, "V2_M2")
-    fabriquer(racine, "V3_M3", morceaux=2)
-    dossier = lambda nom, etape: os.path.join(racine, "photo_id", "sangihe", "20260101_" + nom, etape)
+    fabriquer(racine, "V1", "M1")
+    fabriquer(racine, "V2", "M2")
+    fabriquer(racine, "V3", "M3", morceaux=2)
+    ID = lambda nom: "20260101_" + nom
+    dossier = lambda nom, etape: os.path.join(racine, "photo_id", "sangihe", ID(nom), ID(nom) + "_" + etape)
+    dedans = lambda nom, etape, *p: os.path.join(dossier(nom, etape), *[ID(nom) + "_" + x for x in p])
 
     # 1. étape 2 : chaque vidéo reçoit sa sélection ; une vidéo sans image retenue ne bloque pas les autres
-    r = lancer(SELECTION, "V1_M1", "V3_M3", "V2_M2")
-    journaux = {n: lire(os.path.join(dossier(n, "2_frame_selection"), "chaine.log")) for n in ("V1_M1", "V2_M2", "V3_M3")}
+    r = lancer(SELECTION, "V1", "V3", "V2")
+    journaux = {n: lire(dedans(n, "2_frame_selection", "chaine.log")) for n in ("V1", "V2", "V3")}
     assert r.returncode == 0, r.stdout + r.stderr + "".join(j[-1500:] for j in journaux.values())
     assert all("=== FIN NORMALE" in j for j in journaux.values())
-    assert "aucune image ne passe" in journaux["V3_M3"] and not os.path.exists(os.path.join(dossier("V3_M3", "2_frame_selection"), "score"))
-    for n in ("V1_M1", "V2_M2"):
-        assert os.path.getsize(os.path.join(dossier(n, "2_frame_selection"), "score", "top10_par_piste.csv")) > 0
+    assert "aucune image ne passe" in journaux["V3"] and not os.path.exists(dedans("V3", "2_frame_selection", "score"))
+    for n in ("V1", "V2"):
+        assert os.path.getsize(dedans(n, "2_frame_selection", "score", "top10_par_piste.csv")) > 0
     print("1. sélection, une par vidéo : OK")
 
     # 2. relancer n'écrase rien ; une sélection plus ancienne que les masques est mise de côté, pas supprimée
-    r = lancer(SELECTION, "V1_M1")
+    r = lancer(SELECTION, "V1")
     assert r.returncode == 3 and "existe déjà" in r.stderr, r.stdout + r.stderr
-    plus_vieux = os.path.getmtime(os.path.join(dossier("V3_M3", "2_frame_selection"), "chaine.log")) - 100
-    os.utime(os.path.join(dossier("V3_M3", "2_frame_selection"), "chaine.log"), (plus_vieux, plus_vieux))
-    r = lancer(SELECTION, "V3_M3")
-    assert r.returncode == 0 and len(glob.glob(dossier("V3_M3", "2_frame_selection") + "_ancien_*")) == 1, r.stdout + r.stderr
+    plus_vieux = os.path.getmtime(dedans("V3", "2_frame_selection", "chaine.log")) - 100
+    os.utime(dedans("V3", "2_frame_selection", "chaine.log"), (plus_vieux, plus_vieux))
+    r = lancer(SELECTION, "V3")
+    assert r.returncode == 0 and len(glob.glob(dossier("V3", "2_frame_selection") + "_ancien_*")) == 1, r.stdout + r.stderr
     print("2. rien n'est écrasé : OK")
 
     # 3. étapes 3 et 4 : SIFT dans le dossier de chaque vidéo, puis un top 5 par vidéo avec ses seules pistes
     identites = os.path.join(racine, "photo_id", "identites_pistes.csv")
     with open(identites, "w") as f:
-        f.write("video,piste,animal,vol,source\nV1_M1,1,A,M1,test\n")
-    r = lancer(APPARIEMENT, "divers/sift_a", identites, "V1_M1", "V2_M2")
+        f.write("video,piste,animal,vol,source\n20260101_V1,1,A,M1,test\n")
+    r = lancer(APPARIEMENT, "divers/sift_a", identites, "V1", "V2")
     journal = os.path.join(racine, "divers", "sift_a", "sift.log")
     assert r.returncode == 0, r.stdout + r.stderr + (lire(journal)[-3000:] if os.path.exists(journal) else "")
-    for n in ("V1_M1", "V2_M2"):
-        assert "=== FIN NORMALE" in lire(os.path.join(dossier(n, "3_sift_output"), "sift.log"))
-        with open(os.path.join(dossier(n, "4_matching_output"), "top5_sift_a.csv"), newline="") as f:
+    for n in ("V1", "V2"):
+        assert "=== FIN NORMALE" in lire(dedans(n, "3_sift_output", "sift.log"))
+        with open(dedans(n, "4_matching_output", "top5_sift_a.csv"), newline="") as f:
             lignes = list(csv.DictReader(f))
-        assert lignes and {l["piste"] for l in lignes} == {n + " p1"}, (n, lignes[:2])
+        assert lignes and {l["piste"] for l in lignes} == {ID(n) + " p1"}, (n, lignes[:2])
     for serie in ("intra", "inter"):
-        assert sorted(os.listdir(os.path.join(racine, "divers", "sift_a", "planches_" + serie))) == ["V1_M1_p1.jpg", "V2_M2_p1.jpg"]
+        assert sorted(os.listdir(os.path.join(racine, "divers", "sift_a", "planches_" + serie))) == ["20260101_V1_p1.jpg", "20260101_V2_p1.jpg"]
     # l'image d'exemple : deux pistes d'un même animal, dans deux vols
     with open(os.path.join(racine, "divers", "sift_a", "top5_interpistes", "top5_interpistes_par_piste.csv"), newline="") as f:
         lignes = list(csv.DictReader(f))
@@ -142,7 +146,7 @@ with tempfile.TemporaryDirectory() as t:
 
     # 4. un second matching réutilise le SIFT de chaque vidéo et garde le tableau précédent
     ENV["TOUTES_LES_IMAGES"] = "1"
-    r = lancer(APPARIEMENT, "divers/sift_b", identites, "V1_M1", "V2_M2")
+    r = lancer(APPARIEMENT, "divers/sift_b", identites, "V1", "V2")
     del ENV["TOUTES_LES_IMAGES"]
     assert r.returncode == 0 and r.stdout.count("déjà fait") == 2, r.stdout + r.stderr
     comptes = {}
@@ -152,22 +156,22 @@ with tempfile.TemporaryDirectory() as t:
     with open(os.path.join(racine, "divers", "sift_b", "top10_fusion.csv")) as f:
         retenues = len(f.read().splitlines()) - 1
     assert comptes["sift_b"] == retenues >= comptes["sift_a"], (comptes, retenues)
-    assert sorted(os.listdir(dossier("V1_M1", "4_matching_output"))) == ["top5_sift_a.csv", "top5_sift_b.csv"]
-    r = lancer(APPARIEMENT, "divers/sift_b", identites, "V1_M1")
+    assert sorted(os.listdir(dossier("V1", "4_matching_output"))) == ["20260101_V1_top5_sift_a.csv", "20260101_V1_top5_sift_b.csv"]
+    r = lancer(APPARIEMENT, "divers/sift_b", identites, "V1")
     assert r.returncode == 3, r.stdout + r.stderr
     print("4. second lancement : OK")
 
     # 5. sélection refaite : l'ancien SIFT est mis de côté et refait, sans bloquer le lot
-    plus_tard = os.path.getmtime(os.path.join(dossier("V1_M1", "3_sift_output"), "sift.log")) + 100
-    os.utime(os.path.join(dossier("V1_M1", "2_frame_selection"), "score", "top10_par_piste.csv"), (plus_tard, plus_tard))
-    r = lancer(APPARIEMENT, "divers/sift_c", identites, "V1_M1", "V2_M2")
+    plus_tard = os.path.getmtime(dedans("V1", "3_sift_output", "sift.log")) + 100
+    os.utime(dedans("V1", "2_frame_selection", "score", "top10_par_piste.csv"), (plus_tard, plus_tard))
+    r = lancer(APPARIEMENT, "divers/sift_c", identites, "V1", "V2")
     assert r.returncode == 0 and r.stdout.count("déjà fait") == 1, r.stdout + r.stderr
-    assert len(glob.glob(dossier("V1_M1", "3_sift_output") + "_ancien_*")) == 1
+    assert len(glob.glob(dossier("V1", "3_sift_output") + "_ancien_*")) == 1
     print("5. SIFT périmé refait : OK")
 
     # 6. une seule piste au total : aucun couple à classer, un tableau vide et pas de plantage
-    r = lancer(APPARIEMENT, "divers/sift_d", identites, "V1_M1")
+    r = lancer(APPARIEMENT, "divers/sift_d", identites, "V1")
     assert r.returncode == 0, r.stdout + r.stderr + lire(os.path.join(racine, "divers", "sift_d", "sift.log"))[-2000:]
-    assert len(lire(os.path.join(dossier("V1_M1", "4_matching_output"), "top5_sift_d.csv")).splitlines()) == 1
+    assert len(lire(dedans("V1", "4_matching_output", "top5_sift_d.csv")).splitlines()) == 1
     print("6. une seule piste : OK")
 print("TOUT EST OK")

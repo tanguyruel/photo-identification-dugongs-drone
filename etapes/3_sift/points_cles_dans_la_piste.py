@@ -1,6 +1,6 @@
 """Rôle   : compare par SIFT toutes les images d'une même piste, dans les deux sens.
 Entrée : la liste du top et les recadrages.
-Sortie : paires.npz, images.csv, qualite_par_image.csv, planches/, resume.md.
+Sortie : <date>_<nom>_paires.npz, _images.csv, _qualite_par_image.csv, _planches/, _resume.md, _parametres.json.
 Usage  : python points_cles_dans_la_piste.py --scores-csv CSV --recadrages-dossier D --sortie D
 """
 import argparse, csv, datetime, hashlib, itertools, json, multiprocessing, os, sys, time
@@ -10,6 +10,8 @@ import cv2
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import fonctions_sift as ST
+sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
+import chemins
 
 ECARTS = (1.0, 5.0)     # écart de temps minimal (s) entre deux frames partenaires
 
@@ -26,7 +28,7 @@ def construire(a):
     """
     # le recadrage et le masque de chaque image, retrouvés par vidéo, piste et numéro
     rec = {(l["video"], str(int(float(l["piste"]))), int(float(l["image"]))): l
-        for l in ST.lire_csv(os.path.join(a.recadrages_dossier, "recadrages_orientes.csv"))}
+        for l in ST.lire_csv(chemins.fichier(a.recadrages_dossier, "recadrages_orientes.csv"))}
     # les images à comparer, rangées piste par piste
     notees = {}
     for l in ST.lire_csv(a.scores_csv):
@@ -168,9 +170,9 @@ def planches(images, I, J, inl, dt, a, sortie):
         sortie (str): dossier de sortie.
 
     Returns:
-        dict: {piste: [(i, j, inliers)]} des paires dessinées ; écrit planches/<piste>.png.
+        dict: {piste: [(i, j, inliers)]} des paires dessinées ; écrit <planches>/<piste>.png.
     """
-    os.makedirs(os.path.join(sortie, "planches"))
+    os.makedirs(chemins.fichier(sortie, "planches"))
     app = cv2.BFMatcher(cv2.NORM_L2)
     vid = np.array([im["video"] + "_p" + im["piste"] for im in images])
     choisies = {}
@@ -183,7 +185,7 @@ def planches(images, I, J, inl, dt, a, sortie):
         haut = m[np.argsort(-inl[m], kind="stable")[:a.nb_paires]]
         figs = [dessiner(images, int(I[p]), int(J[p]), a.echelle, app) for p in haut]
         largeur = max(f[0].shape[1] for f in figs)
-        cv2.imwrite(os.path.join(sortie, "planches", k + ".png"),
+        cv2.imwrite(os.path.join(chemins.fichier(sortie, "planches"), k + ".png"),
                     np.vstack([cv2.copyMakeBorder(f[0], 0, 6, 0, largeur - f[0].shape[1], cv2.BORDER_CONSTANT) for f in figs]))
         choisies[k] = [(int(I[p]), int(J[p]), f[1]) for p, f in zip(haut, figs)]
     return choisies
@@ -264,18 +266,18 @@ def main(argv=None):
     T = np.array([im["temps_s"] for im in images])
     dt = np.abs(T[I] - T[J])
     # 5. on enregistre toutes les paires : le matching s'en sert à l'étape 4
-    np.savez_compressed(os.path.join(a.sortie, "paires.npz"), i=I, j=J, inliers_i_vers_j=res[:, 0],
+    np.savez_compressed(chemins.fichier(a.sortie, "paires.npz"), i=I, j=J, inliers_i_vers_j=res[:, 0],
                         lowe_i_vers_j=res[:, 1], inliers_j_vers_i=res[:, 2], lowe_j_vers_i=res[:, 3], dt=dt)
     # 6. les tableaux par image
     inl, q = qualite(images, I, J, res, dt)
-    with open(os.path.join(a.sortie, "qualite_par_image.csv"), "w", encoding="utf-8", newline="") as f:
+    with open(chemins.fichier(a.sortie, "qualite_par_image.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["indice", "video", "piste", "image", "temps_s", "points_sift"]
             + [x + "_ecart%gs" % e for e in ECARTS for x in ("n_partenaires", "inliers_moyens", "inliers_total", "appariements_lowe_total", "part_sup3")])
         for n, im in enumerate(images):
             w.writerow([n, im["video"], im["piste"], im["image"], im["temps_s"], npts[n]] + [round(float(v), 4)
                 for e in ECARTS for v in (q[e][0][n], q[e][1][n] / max(q[e][0][n], 1), q[e][1][n], q[e][2][n], q[e][3][n] / max(q[e][0][n], 1))])
-    with open(os.path.join(a.sortie, "images.csv"), "w", encoding="utf-8", newline="") as f:
+    with open(chemins.fichier(a.sortie, "images.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["indice", "video", "piste", "image", "temps_s", "points_sift"])
         for n, im in enumerate(images):
@@ -302,7 +304,7 @@ def main(argv=None):
            ":" % (a.nb_paires, a.ecart_planche)]
     md += ["- %s : %s" % (k, ", ".join("image %d x image %d = %d inliers" % (images[i]["image"], images[j]["image"], n) for i, j, n in v)) for k,
            v in choisies.items()]
-    open(os.path.join(a.sortie, "resume.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
+    open(chemins.fichier(a.sortie, "resume.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     # les réglages et les versions, pour pouvoir refaire le calcul
     json.dump(dict(reglages_sift=ST.REGLAGES, points=a.points, ecarts_s=list(ECARTS), seuil_descriptif=ST.SEUIL,
                    opencv=cv2.__version__, numpy=np.__version__, images=len(images), pistes=len(par_piste),
@@ -312,7 +314,7 @@ def main(argv=None):
                    duree_s=round(time.time() - t0), date=datetime.datetime.now().isoformat(timespec="seconds"),
                    empreinte_programme=hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()[:16],
                    empreinte_fonctions_sift=hashlib.sha256(open(ST.__file__, "rb").read()).hexdigest()[:16]),
-              open(os.path.join(a.sortie, "parametres.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+              open(chemins.fichier(a.sortie, "parametres.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("\n".join(md))
     print("écrit :", a.sortie)
 

@@ -1,6 +1,6 @@
 """Rôle   : fabrique le carnet JupyterLab où l'opérateur clique chaque animal.
 Entrée : le nom de la vidéo et, au choix, les images à proposer (numéros ou m:ss).
-Sortie : annotation_<nom>.ipynb ; une fois rempli, il écrit points_<nom>.json.
+Sortie : <date>_<nom>_annotation.ipynb ; une fois rempli, il écrit <date>_<nom>_points.json.
 Usage  : python creer_annotation.py <nom> [images ... | hasard[=graine]] (lancé par l'étape 2 de FLAIR)
 """
 import os
@@ -12,10 +12,10 @@ sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
 import chemins  # arborescence par date : config/chemins.py
 
 NOM_VIDEO = sys.argv[1]
-DOSSIER = chemins.flair(NOM_VIDEO)                    # 1_flair_output (temps_<nom>.json)
+DOSSIER = chemins.flair(NOM_VIDEO)                    # 1_flair_output (<date>_<nom>_temps.json)
 ENTREE = DOSSIER                                      # images, carnet et points au même endroit
 # écrit par l'étape 1 de segmenter_la_video.py : début de l'extrait et images par seconde
-FICHIER_TEMPS = f"{DOSSIER}/temps_{NOM_VIDEO}.json"
+FICHIER_TEMPS = chemins.fichier(DOSSIER, "temps.json")
 TEMPS = json.load(open(FICHIER_TEMPS)) if os.path.exists(FICHIER_TEMPS) else None
 
 
@@ -26,7 +26,7 @@ def vers_image(texte):
         texte (str): « 1198 » (numéro d'image) ou un temps « 2:06 », « 1:02:03 ».
 
     Returns:
-        int: numéro d'image dans l'extrait (cadence et début lus dans temps_<nom>.json) ; arrêt si ce fichier manque pour un temps.
+        int: numéro d'image dans l'extrait (cadence et début lus dans <date>_<nom>_temps.json) ; arrêt si ce fichier manque pour un temps.
     """
     if ":" not in texte:
         return int(texte)
@@ -88,7 +88,7 @@ for n in IMAGES:
     if not os.path.exists(f"{chemins.images_1920(NOM_VIDEO)}/{n:05d}.jpg"):
         sys.exit(f"pas d'image {n} dans {chemins.images_1920(NOM_VIDEO)} (images 00000.jpg à la dernière extraite)")
 # Points déjà posés : on les reprend et on ajoute leurs images, pour compléter une annotation sans la perdre
-FICHIER_POINTS = f"{ENTREE}/points_{NOM_VIDEO}.json"
+FICHIER_POINTS = chemins.fichier(ENTREE, "points.json")
 POINTS_EXISTANTS = {ind: {int(n): [tuple(p) for p in pts] for n, pts in par_image.items()}
                     for ind, par_image in json.load(open(FICHIER_POINTS))["individus"].items()} if os.path.exists(FICHIER_POINTS) else {'ind_1': {}, 'ind_2': {}}
 IMAGES = sorted(set(IMAGES) | {n for par_image in POINTS_EXISTANTS.values() for n in par_image})
@@ -106,7 +106,7 @@ sys.path.insert(0, __CONFIG__)                      # dossier config/ (chemin ab
 import chemins  # arborescence par date : config/chemins.py
 
 NOM_VIDEO = __NOM__
-DOSSIER = chemins.flair(NOM_VIDEO)   # 1_flair_output de la vidéo : la cellule 2 y écrit points_<nom>.json
+DOSSIER = chemins.flair(NOM_VIDEO)   # 1_flair_output de la vidéo : la cellule 2 y écrit <date>_<nom>_points.json
 IMAGES = __IMAGES__                                  # les images à annoter (choisies au lancement du script)
 TEMPS = __TEMPS__                                    # le moment de chaque image dans la vidéo d'origine (texte vide si inconnu)
 POINTS = __POINTS__                                  # POINTS[individu][numéro d'image] = [(x, y), ...] en pixels de l'image (points déjà posés repris)
@@ -166,7 +166,7 @@ fig.canvas.mpl_connect('button_press_event', clic)
 dessiner()'''
 
 cellule_2 = '''# 2. ENREGISTRER les points dans le fichier lu par FLAIR (à lancer quand vous avez fini de cliquer).
-fichier = f"{DOSSIER}/points_{NOM_VIDEO}.json"
+fichier = chemins.fichier(DOSSIER, "points.json")
 json.dump({'individus': POINTS}, open(fichier, 'w'))
 print({nom: {n: len(pts) for n, pts in par_image.items()} for nom, par_image in POINTS.items()}, '->', fichier)'''
 
@@ -178,7 +178,7 @@ notebook = {"cells": [{"cell_type": "code", "execution_count": None, "metadata":
             "metadata": {"kernelspec": {"name": "flair", "display_name": "Python (flair)", "language": "python"}},
             "nbformat": 4, "nbformat_minor": 5}
 os.makedirs(ENTREE, exist_ok=True)
-sortie = f"{ENTREE}/annotation_{NOM_VIDEO}.ipynb"
+sortie = chemins.fichier(ENTREE, "annotation.ipynb")
 json.dump(notebook, open(sortie, "w"), indent=1)
 print("images à annoter :", {n: TEMPS_IMAGES[n] or "temps inconnu" for n in IMAGES})
 print("notebook écrit :", sortie)

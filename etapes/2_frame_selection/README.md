@@ -4,7 +4,7 @@ Une piste contient souvent plus de mille images, et beaucoup ne servent à rien 
 
 | Ce qui entre | Ce qui sort |
 |---|---|
-| les masques de FLAIR et la vidéo 4K | dans `<vidéo>/2_frame_selection/` : la liste des images retenues (`score/top10_par_piste.csv`) et leurs recadrages |
+| les masques de FLAIR et la vidéo 4K | dans `<date>_<vidéo>_2_frame_selection/` : la liste des images retenues (`…_score/…_top10_par_piste.csv`, `…` = `<date>_<vidéo>`) et leurs recadrages |
 
 ## Lancer
 
@@ -13,7 +13,7 @@ cd /marbec-data/megafauna-deep/truel/indonesia
 bash code/etapes/2_frame_selection/lancer_selection.sh <vidéo> [<vidéo> ...]
 ```
 
-En général on ne tape pas cette commande : `main.py` la prépare. Les vidéos sont traitées l'une après l'autre. Chacune reçoit son dossier `2_frame_selection/`, avec `seuils/`, `recadrages/`, `mesures/`, `score/` et le journal `chaine.log`. Une sélection finie n'est jamais écrasée : on renomme son dossier pour la refaire. Il faut environ 1 h 40 pour 38 vidéos.
+En général on ne tape pas cette commande : `main.py` la prépare. Les vidéos sont traitées l'une après l'autre. Chacune reçoit son dossier `…_2_frame_selection/`, avec `…_seuils/`, `…_recadrages/`, `…_mesures/`, `…_score/` et le journal `…_chaine.log`. Une sélection finie n'est jamais écrasée : on renomme son dossier pour la refaire. Il faut environ 1 h 40 pour 38 vidéos.
 
 ## Comment ça marche
 
@@ -35,7 +35,7 @@ On regarde uniquement la silhouette trouvée par FLAIR, en 1 920 px. Une image q
 
 La tête est repérée par deux indices : l'étranglement avant la queue et la largeur des deux bouts. S'ils ne désignent pas le même bout, ou si le premier est trop faible (`ECART_MIN`), on considère qu'on ne sait pas.
 
-La raison de chaque image est notée dans `seuils/tous_les_masques_avec_raison.csv`.
+La raison de chaque image est notée dans `…_seuils/…_tous_les_masques_avec_raison.csv`.
 
 Un petit est repéré d'après la taille de ses masques : sa piste est, en longueur médiane, nettement plus courte que la plus grande de la vidéo.
 

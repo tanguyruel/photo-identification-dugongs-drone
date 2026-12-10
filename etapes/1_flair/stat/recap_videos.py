@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rôle   : le récapitulatif de FLAIR : une ligne par vidéo.
 Entrée : les fichiers de 1_flair_output/ et le classeur des vols (.xlsx, lecture seule).
-Sortie : recap_<nom>.csv et photo_id/recap_videos.csv.
+Sortie : <date>_<nom>_recap.csv et photo_id/recap_videos.csv.
 Usage  : python recap_videos.py <nom>
 """
 import csv
@@ -146,18 +146,19 @@ def ligne_video(nom):
     """Mesure une vidéo passée dans FLAIR et écrit sa ligne.
 
     Args:
-        nom (str): nom de la vidéo.
+        nom (str): nom de la vidéo, ou son identifiant <date>_<nom>.
 
     Returns:
-        None ; écrit recap_<nom>.csv dans le dossier de la vidéo et met à jour recap_videos.csv.
+        None ; écrit <date>_<nom>_recap.csv dans le dossier de la vidéo et met à jour recap_videos.csv
+        (colonne nom_traitement = l'identifiant <date>_<nom>).
     """
+    site, nom = chemins.trouver(nom)      # nom = <date>_<nom> à partir d'ici : c'est la clé de la vidéo
     D = chemins.flair(nom)
-    site, _date = chemins.trouver(nom)
     L = {"nom_traitement": nom, "site": site}
 
     # --- la vidéo d'entrée ---
     # début et cadence de l'extrait
-    temps = json.load(open(os.path.join(D, f"temps_{nom}.json"))) if os.path.exists(os.path.join(D, f"temps_{nom}.json")) else {}
+    temps = json.load(open(chemins.fichier(D, "temps.json"))) if os.path.exists(chemins.fichier(D, "temps.json")) else {}
     video = chemins.video_d_origine(nom)
     mission = chemins.mission(video) if video else ""     # nom du vol chez Laura, pour son classeur
     L["mission"] = mission
@@ -178,15 +179,15 @@ def ligne_video(nom):
     L["debut_extrait_s"] = temps.get("debut_s", "")
 
     # --- temps de traitement (écrit par les lanceurs) ---
-    fichier_temps = os.path.join(D, f"temps_traitement_{nom}.txt")
+    fichier_temps = chemins.fichier(D, "temps_traitement.txt")
     if os.path.exists(fichier_temps):
         for ligne in open(fichier_temps):
             etape, secondes = ligne.split()[:2]
             L[f"temps_{etape}_min"] = round(int(secondes) / 60, 1)
 
     # --- étape 1 : boîtes SAM 2 + CLIP ---
-    boites = ([l.split(",") for l in open(os.path.join(D, f"keep_boxes_{nom}.txt"))]
-              if os.path.exists(os.path.join(D, f"keep_boxes_{nom}.txt")) else [])
+    boites = ([l.split(",") for l in open(chemins.fichier(D, "keep_boxes.txt"))]
+              if os.path.exists(chemins.fichier(D, "keep_boxes.txt")) else [])
     L["boites_sam_clip"] = len(boites)
     L["secondes_avec_boite"] = len({b[0] for b in boites})
 
@@ -194,7 +195,7 @@ def ligne_video(nom):
     hauteur_1920 = int(round(int(L.get("hauteur_px") or 1080) * 1920 / int(L.get("largeur_px") or 1920) / 2) * 2)
     forme = (hauteur_1920 // REDUCTION, 1920 // REDUCTION)
 
-    proposees = lire_pistes(os.path.join(D, f"masques_proposes_{nom}"))
+    proposees = lire_pistes(chemins.fichier(D, "masques_proposes"))
     L["pistes_proposees"] = len(proposees)
     L["masques_proposes_total"] = sum(len(im) for im in proposees.values())
     if proposees:
@@ -202,9 +203,9 @@ def ligne_video(nom):
         L["duree_analysee_s"] = round((toutes[-1] - toutes[0] + 1) / images_par_s, 1)
 
     # --- étape 2 : pistes gardées par l'opérateur (ou suivies depuis ses points) ---
-    gardees = lire_pistes(os.path.join(D, f"masques_gardes_{nom}"))
-    etape2_faite = os.path.isdir(os.path.join(D, f"masques_gardes_{nom}"))
-    L["besoin_annoter"] = "oui" if os.path.exists(os.path.join(D, f"points_{nom}.json")) else ("non" if etape2_faite else "")
+    gardees = lire_pistes(chemins.fichier(D, "masques_gardes"))
+    etape2_faite = os.path.isdir(chemins.fichier(D, "masques_gardes"))
+    L["besoin_annoter"] = "oui" if os.path.exists(chemins.fichier(D, "points.json")) else ("non" if etape2_faite else "")
     L["pistes_gardees"] = len(gardees) if etape2_faite else ""
     L["masques_justes_total"] = sum(len(im) for im in gardees.values()) if etape2_faite else ""
 
@@ -239,14 +240,14 @@ def ligne_video(nom):
         L["commit_code"] = ""
 
     anciennes = lire_csv(chemins.RECAP)
-    meme_video = [l for l in anciennes if l.get("nom_traitement") == nom]      # un nom = un seul dossier (chemins.trouver)
+    meme_video = [l for l in anciennes if l.get("nom_traitement") == nom]      # une clé <date>_<nom> = un seul dossier
     if meme_video:
         L.update({c: meme_video[0].get(c) or "" for c in A_LA_MAIN})
-        if not os.path.isdir(os.path.join(D, f"masques_proposes_{nom}")):    # effacés à la validation : on garde les chiffres déjà écrits
+        if not os.path.isdir(chemins.fichier(D, "masques_proposes")):    # effacés à la validation : on garde les chiffres déjà écrits
             L.update({c: meme_video[0].get(c) or "" for c in ("pistes_proposees", "masques_proposes_total", "duree_analysee_s")})
     anciennes = [l for l in anciennes if l not in meme_video]
 
-    with open(os.path.join(D, f"recap_{nom}.csv"), "w", encoding="utf-8", newline="") as f:
+    with open(chemins.fichier(D, "recap.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, COLONNES)
         w.writeheader()
         w.writerow(L)
@@ -261,7 +262,7 @@ def ligne_video(nom):
     for k in COLONNES:
         if L.get(k, "") != "":
             print(f"{k:32s} {L[k]}")
-    print(f"-> {D}/recap_{nom}.csv et {chemins.RECAP}")
+    print(f"-> {chemins.fichier(D, 'recap.csv')} et {chemins.RECAP}")
 
 
 if __name__ == "__main__":

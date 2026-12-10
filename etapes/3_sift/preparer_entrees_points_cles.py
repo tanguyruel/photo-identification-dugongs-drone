@@ -1,11 +1,13 @@
 """Rôle   : rassemble les recadrages du top et note l'animal et le vol de chaque piste.
 Entrée : la liste du top, les dossiers de recadrages et, en option, les identités connues.
-Sortie : recadrages_orientes.csv du top ; identites_pistes.csv si des identités sont données.
+Sortie : <date>_<nom>_recadrages_orientes.csv du top (sans <date>_<nom>_ s'il y a plusieurs vidéos) ; identites_pistes.csv si des identités sont données.
 Usage  : python preparer_entrees_points_cles.py --top-csv CSV --recadrages D [D ...] --sortie DOSSIER
 """
 import argparse, csv, datetime, glob, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config"))
+import chemins
 from fonctions_sift import lire_csv as lire, lire_identites   # lecteurs communs à SIFT et matching
 
 
@@ -25,29 +27,31 @@ def vol(video, racine):
     """Trouve le vol d'une vidéo, sans jamais le deviner.
 
     Args:
-        video (str): nom de la vidéo.
-        racine (str | None): dossier des résultats (<site>/<date>_<vidéo>), où chercher si le nom n'a pas de vol.
+        video (str): identifiant <date>_<nom> de la vidéo (ou son nom, s'il n'y a qu'un dossier de ce nom).
+        racine (str | None): dossier des résultats (<site>/<date>_<vidéo>), où chercher le vol.
 
     Returns:
         str: vol, ex. « M171 » ; "" s'il est inconnu sans racine ; arrêt si la vidéo a 0 ou plusieurs dossiers.
-        Le vol est lu dans le nom du vol de Laura (dernier _M<n>_), noté dans le chemin d'origine de temps_<vidéo>.json.
+        Le vol est lu dans le nom du vol de Laura (dernier _M<n>_), noté dans le chemin d'origine de <date>_<vidéo>_temps.json
+        (le nom de la vidéo n'a plus de _M<n>). Un nom qui finit encore par _M<n> donne ce vol sans chercher.
     """
     m = re.search(r"_(M\d+)$", video)
     if m or not racine:
         return m.group(1) if m else ""
-    trouves = glob.glob(os.path.join(glob.escape(racine), "*", "????????_" + video))
+    trouves = glob.glob(os.path.join(glob.escape(racine), "*", video if chemins.IDENTIFIANT.match(video) else "????????_" + video))
     if len(trouves) != 1:
         sys.exit("STOP : %s : %s dans %s (vol non déterminé, jamais deviné)" % (video,
                                                                                 "plusieurs dossiers" if trouves else "aucun dossier",
                                                                                 racine))
-    fichier = os.path.join(trouves[0], "1_flair_output", "temps_%s.json" % video)
+    ident = os.path.basename(trouves[0])
+    fichier = os.path.join(trouves[0], ident + "_" + chemins.ETAPES["flair"], ident + "_temps.json")
     chemin = json.load(open(fichier, encoding="utf-8")).get("video", "") if os.path.exists(fichier) else ""
     nom_vol = [m for m in chemin.replace("\\", "/").split("/") if m.startswith("MAN_")]
     return (re.findall(r"_(M\d+)_", nom_vol[-1]) if nom_vol else [""])[-1]
 
 
 def noms_en_double(identites, top):
-    """Repère un nom périmé du fichier d'identités : un nom sans vol, absent du top, qui peut désigner une vidéo du top
+    """Repère un nom périmé du fichier d'identités : un nom sans date ou sans vol, absent du top, qui peut désigner une vidéo du top
     (0001_V contre DJI_AAAAMMJJ_0001_V, DJI_0001 contre DJI_0001_M5). Sans arrêt, sa piste deviendrait
     « inconnu ».
 
@@ -61,8 +65,11 @@ def noms_en_double(identites, top):
     """
     sans_vol = lambda n: re.sub(r"_M\d+$", "", n)
     vol = lambda n: n[len(sans_vol(n)) + 1:]
-    return sorted((a, b) for a, vol_a in identites.items() if a not in top and sans_vol(a) == a for b in top
-                  if (sans_vol(b) == a or sans_vol(b).endswith("_" + a)) and not (vol_a and vol(b) and vol(b) != vol_a))
+    date = chemins.IDENTIFIANT.match
+    return sorted((a, b) for a, vol_a in identites.items() if a not in top and not date(a) for b in top
+                  if (date(b) and b.endswith("_" + sans_vol(a)))      # ancien nom, avec ou sans _M<n>, contre <date>_<nom>
+                  or (sans_vol(a) == a and (sans_vol(b) == a or sans_vol(b).endswith("_" + a))
+                      and not (vol_a and vol(b) and vol(b) != vol_a)))
 
 
 def main(argv=None):
@@ -89,14 +96,14 @@ def main(argv=None):
         sys.exit("STOP : %s existe déjà (jamais écrasé)" % a.sortie)
     rec, entete = {}, None
     for d in a.recadrages:
-        lignes = lire(os.path.join(d, "recadrages_orientes.csv"))
+        lignes = lire(chemins.fichier(d, "recadrages_orientes.csv"))
         if not lignes:
-            sys.exit("STOP : %s/recadrages_orientes.csv est vide" % d)
+            sys.exit("STOP : le recadrages_orientes.csv de %s est vide" % d)
         for l in lignes:
             for c in ("indice_image_video", "statut_orientation", "sens_fiable"):   # anciennes colonnes, que rien ne lit
                 l.pop(c, None)
         if entete and list(lignes[0]) != entete:
-            sys.exit("STOP : les colonnes de %s/recadrages_orientes.csv diffèrent de celles du premier dossier : les recadrages "
+            sys.exit("STOP : les colonnes du recadrages_orientes.csv de %s diffèrent de celles du premier dossier : les recadrages "
                      "viennent de deux versions du programme, refaire la sélection de ces vidéos" % d)
         entete = list(lignes[0])
         for l in lignes:
@@ -112,23 +119,23 @@ def main(argv=None):
     doubles = noms_en_double({l["video"]: l.get("vol", "") for l in base or []}, {l["video"] for l in top})
     # les noms horodatés sont lus en entier ; un ancien nom coupé ferait d'une piste connue une piste « inconnu »
     if doubles:
-        sys.exit("STOP : nom périmé dans le fichier d'identités (nom sans vol qui peut désigner une vidéo du top) : %s "
+        sys.exit("STOP : nom périmé dans le fichier d'identités (nom sans date ou sans vol, qui peut désigner une vidéo du top) : %s "
                  "; "
-                 "y écrire le nom entier du dossier FLAIR (colonne video) ou son vol (colonne vol)" % doubles)
+                 "y écrire <date>_<vidéo>, le nom entier du dossier de la vidéo (colonne video)" % doubles)
     connues = {(l["video"], str(int(float(l["piste"])))) for l in base or []}
     # [] = fichier sans aucun animal connu
     nouvelles = sorted({(l["video"], str(int(float(l["piste"])))) for l in top} - connues) if base is not None else []
     vols = {v: vol(v, a.resultats_racine) for v, _ in nouvelles}
     sans_vol = sorted(v for v, m in vols.items() if not m)
     if sans_vol:     # un vol vide classerait plus tard deux pistes « même vol » (B1) à tort
-        sys.exit("STOP : vidéo(s) sans numéro de vol _M<n> dans le nom : %s" % sans_vol)
+        sys.exit("STOP : vidéo(s) dont le vol (_M<n> du nom du vol de Laura) est introuvable : %s" % sans_vol)
     os.makedirs(a.sortie)
-    with open(os.path.join(a.sortie, "recadrages_orientes.csv"), "w", encoding="utf-8", newline="") as f:
+    with open(chemins.fichier(a.sortie, "recadrages_orientes.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, entete)
         w.writeheader()
         w.writerows(garde)
     if base is not None:
-        with open(os.path.join(a.sortie, "identites_pistes.csv"), "w", encoding="utf-8", newline="") as f:
+        with open(chemins.fichier(a.sortie, "identites_pistes.csv"), "w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, list(base[0]) if base else ["video", "piste", "animal", "vol", "source"])
             w.writeheader()
             w.writerows(base)
@@ -138,7 +145,7 @@ def main(argv=None):
                                     % datetime.date.today().isoformat()))
     json.dump(dict(top_csv=a.top_csv, recadrages=a.recadrages, identites_base=a.identites_base, frames=len(garde),
                    pistes_nouvelles=len(nouvelles), pistes_de_base=len(base or []),
-                   date=datetime.datetime.now().isoformat(timespec="seconds")), open(os.path.join(a.sortie, "provenance.json"),
+                   date=datetime.datetime.now().isoformat(timespec="seconds")), open(chemins.fichier(a.sortie, "provenance.json"),
                    "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("%d images du top, toutes avec un recadrage ; %d nouvelles pistes (animal inconnu) + %d pistes de base ; "
           "écrit : %s" % (len(garde), len(nouvelles), len(base or []), a.sortie))

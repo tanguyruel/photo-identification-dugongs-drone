@@ -194,7 +194,7 @@ with tempfile.TemporaryDirectory() as t:
     import forme_masques
     assert forme_masques.pistes_petites({1: {0: [ellipse(100, 100, 40, 14)]}}) == []
 
-# 13. nom_complet : le dossier FLAIR d'un nom court est cherché sur le disque (aucune liste de vidéos dans le code)
+# 13. nom_complet : l'identifiant <date>_<nom> d'un nom court est cherché sur le disque (aucune liste de vidéos dans le code)
 #    Pourquoi : un nom court sans vol désigne un seul dossier rangé ; s'il y en a 0 ou plusieurs, le programme s'arrête
 #    au lieu de deviner.
 sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
@@ -204,8 +204,10 @@ with tempfile.TemporaryDirectory() as r:
     ancienne, chemins.RACINE = chemins.RACINE, r
     for date, nom in (("20251105", "DJI_20251105123244_0001_V"), ("20251106", "DJI_0507"), ("20251107", "X_0003_V"),
                       ("20251108", "Y_0003_V")):
-        os.makedirs(os.path.join(r, "photo_id", "site", date + "_" + nom, chemins.ETAPES["flair"]))
-    assert S.nom_complet("0001_V") == "DJI_20251105123244_0001_V" and S.nom_complet("DJI_0507") == "DJI_0507" and S.nom_complet("DJI_0042_M171") == "DJI_0042_M171"
+        ident = date + "_" + nom
+        os.makedirs(os.path.join(r, "photo_id", "site", ident, ident + "_" + chemins.ETAPES["flair"]))
+    assert S.nom_complet("0001_V") == "20251105_DJI_20251105123244_0001_V"
+    assert S.nom_complet("DJI_0507") == S.nom_complet("20251106_DJI_0507") == "20251106_DJI_0507"
     for court in ("0003_V", "DJI_9999"):                                  # 2 dossiers possibles, puis aucun
         try:
             S.nom_complet(court)

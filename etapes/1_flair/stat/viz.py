@@ -2,7 +2,7 @@
 """Rôle   : dessine la figure d'une piste : score dans le temps, meilleure image, dernière du top.
 Entrée : les scores, les recadrages et, en option, les masques avec leur raison.
 Sortie : une image par piste.
-Usage  : python viz.py --score CSV --recadrages CSV --video NOM --sortie DOSSIER [--masques CSV] [--piste N]
+Usage  : python viz.py --score CSV --recadrages CSV --video <date>_<nom> --sortie DOSSIER [--masques CSV] [--piste N]
 """
 import argparse, csv, os, sys
 

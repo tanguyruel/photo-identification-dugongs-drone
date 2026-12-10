@@ -25,7 +25,7 @@ def adresse(chemin, racine, prefixe):
         prefixe (str): début de l'adresse, ex. /user/truel/.
 
     Returns:
-        str: ex. /user/truel/files/indonesia/.../tracked_DJI_0881_M151.mp4 ; arrêt si chemin est hors de racine.
+        str: ex. /user/truel/files/indonesia/.../20260327_DJI_0881_tracked.mp4 ; arrêt si chemin est hors de racine.
     """
     rel = os.path.relpath(os.path.abspath(chemin), os.path.abspath(racine))
     if rel.startswith(".."):
@@ -63,12 +63,12 @@ def video_de_tracking(nom):
     """Donne le fichier de la vidéo de tracking d'une vidéo passée dans FLAIR.
 
     Args:
-        nom (str): nom de la vidéo, ex. DJI_0881_M151.
+        nom (str): nom de la vidéo, ex. DJI_0881, ou son identifiant <date>_<nom>.
 
     Returns:
-        str: <1_flair_output>/tracked_<nom>.mp4.
+        str: <1_flair_output>/<date>_<nom>_tracked.mp4.
     """
-    return os.path.join(chemins.flair(nom), f"tracked_{nom}.mp4")
+    return chemins.fichier(chemins.flair(nom), "tracked.mp4")
 
 
 def grille(noms, colonnes=4):

@@ -6,6 +6,8 @@ Usage  : python tableau_candidates.py --top20 CSV --identites CSV --sortie D [--
 import argparse, csv, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "3_sift"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config"))
+import chemins
 from fonctions_sift import lire_csv as lire, lire_identites   # lecteurs communs à SIFT et matching
 
 # codes calculés par fonctions_sift.categorie, écrits en clair dans le tableau que lit l'opérateur
@@ -122,7 +124,7 @@ def principal(argv=None):
     ap.add_argument("--sortie")
     ap.add_argument("--k", type=int, default=5, help="nombre de paires affichées par piste ; les fichiers s'appellent top<k>_...")
     ap.add_argument("--ranger", nargs="*", default=[], metavar="DOSSIER",
-                    help="dossiers <vidéo>/4_matching_output : chacun reçoit les lignes des pistes de sa vidéo")
+                    help="dossiers <date>_<vidéo>/<date>_<vidéo>_4_matching_output : chacun reçoit les lignes des pistes de sa vidéo")
     ap.add_argument("--test", action="store_true")
     a = ap.parse_args(argv)
     if a.test:
@@ -140,10 +142,10 @@ def principal(argv=None):
         w.writerows(cl)
     lancement = os.path.basename(os.path.dirname(os.path.abspath(a.sortie)))
     for d in a.ranger:
-        video = re.sub(r"^\d{8}_", "", os.path.basename(os.path.dirname(os.path.abspath(d))))      # dossier <date>_<vidéo>
+        video = os.path.basename(os.path.dirname(os.path.abspath(d)))      # dossier <date>_<vidéo> = la clé de la vidéo
         os.makedirs(d, exist_ok=True)
         # un fichier par lancement du matching : les précédents restent ("x" refuse d'écraser)
-        with open(os.path.join(d, "top%d_%s.csv" % (a.k, lancement)), "x", newline="", encoding="utf-8") as f:
+        with open(chemins.fichier(d, "top%d_%s.csv" % (a.k, lancement)), "x", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, COLONNES)
             w.writeheader()
             w.writerows(l for l in cl if l["piste"].startswith(video + " p"))

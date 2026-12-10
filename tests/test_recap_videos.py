@@ -14,8 +14,8 @@ import recap_videos as M
 
 mission = "MAN_MIN3_BUKIDE1_M151_F2_2026_F"
 laura = f"/laura/Sangihe-island-monitoring/Scientific/20260508/Bukide/{mission}/DJI_0001.MP4"   # le vol vient du chemin de Laura
-os.makedirs(M.chemins.flair("DJI_0001_M151", laura))      # photo_id/sangihe/20260508_DJI_0001_M151/1_flair_output
-with open(os.path.join(M.chemins.flair("DJI_0001_M151"), "temps_DJI_0001_M151.json"), "w") as f:
+os.makedirs(M.chemins.flair("DJI_0001", laura))   # photo_id/sangihe/20260508_DJI_0001/20260508_DJI_0001_1_flair_output
+with open(M.chemins.fichier(M.chemins.flair("DJI_0001"), "temps.json"), "w") as f:
     json.dump({"video": laura}, f)
 os.makedirs(M.chemins.DONNEES)
 wb = Workbook()
@@ -37,14 +37,14 @@ def ligne():
         dict: la seule ligne de recap_videos.csv.
     """
     with contextlib.redirect_stdout(io.StringIO()):
-        M.ligne_video("DJI_0001_M151")
+        M.ligne_video("DJI_0001")
     lignes = M.lire_csv(M.chemins.RECAP)
     assert len(lignes) == 1, lignes
     return lignes[0]
 
 
 l = ligne()      # le nom du vol est lu dans le chemin de Laura (temps_<nom>.json), puis retrouvé dans son classeur
-assert (l["mission"], l["site"]) == (mission, "sangihe"), l
+assert (l["nom_traitement"], l["mission"], l["site"]) == ("20260508_DJI_0001", mission, "sangihe"), l
 assert (l["zone"], l["date_vol"], l["drone"], l["laura_reflets"]) == ("Bukide", "2026-05-08", "Mini 3", "Low"), l
 assert (l["laura_nb_individus"], l["laura_meme_individu_autre_vol"], l["remarque"]) == ("2", "M6", ""), l
 
@@ -62,7 +62,7 @@ with open(M.chemins.RECAP, "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, list(l), delimiter=";")
     w.writeheader()
     w.writerow(l)
-l = ligne()      # aucun dossier masques_proposes_<nom> dans la fausse arborescence
+l = ligne()      # aucun dossier <date>_<nom>_masques_proposes dans la fausse arborescence
 assert (l["pistes_proposees"], l["masques_proposes_total"], l["duree_analysee_s"]) == ("3", "40", "12.5"), l
 t.cleanup()
 print("OK")

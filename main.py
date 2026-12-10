@@ -82,7 +82,7 @@ def verifier_videos(videos):
 
     Returns:
         list[dict]: copies nettoyées (textes sans espaces autour) ; arrêt à la première erreur (champ manquant, valeur
-            refusée, nom en double).
+            refusée, même nom à la même date en double).
     """
     propres = []
     for i, v in enumerate(videos, 1):
@@ -93,9 +93,10 @@ def verifier_videos(videos):
             if not re.fullmatch(regle, v[champ], re.ASCII):
                 sys.exit(f"STOP : fichier des vidéos, vidéo {i} : {champ} invalide : « {v[champ]} »")
         propres.append(v)
-    noms = [v["video"] for v in propres]
-    if len(noms) != len(set(noms)):
-        sys.exit("STOP : fichier des vidéos : deux fois la même vidéo")
+    # même nom à deux dates = deux vidéos : la date du chemin fait partie de la clé
+    cles = [(v["video"], "".join(re.findall(r"/Scientific/(\d{8})/", v["chemin"])[:1])) for v in propres]
+    if len(cles) != len(set(cles)):
+        sys.exit("STOP : fichier des vidéos : deux fois la même vidéo (même nom, même date)")
     return propres
 
 
@@ -185,7 +186,7 @@ def a_remplacer(fichier, v, champ, *valeurs):
     numero = None
     if os.path.isfile(fichier):
         with open(fichier, newline="", encoding="utf-8") as f:
-            numero = next((n for n, l in enumerate(csv.reader(f), 1) if n > 1 and l[:1] == [v["video"]]), None)
+            numero = next((n for n, l in enumerate(csv.reader(f), 1) if n > 1 and [c.strip() for c in l[:2]] == [v["video"], v["chemin"]]), None)
     lignes = [f"     2. dans {fichier}{f', ligne {numero}' if numero else ''}, remplacer :",
               f"           {ligne_csv(v)}"]
     for i, (cas, valeur) in enumerate(valeurs):
@@ -210,22 +211,23 @@ def etat(chemins, v):
         explication, ou pour VALIDÉE le journal du dernier calcul d'étape 2 de FLAIR).
     """
     nom, video = v["video"], v["chemin"]
-    trouves = chemins.dossiers_flair(nom)
-    if len(trouves) > 1:
-        return "PROBLÈME", f"{len(trouves)} dossiers de sortie pour cette vidéo : {trouves}"
+    ident = chemins.identifiant(nom, video)      # <date>_<nom> (date lue dans le chemin de la vidéo) : devant tous les noms
     sortie = chemins.flair(nom, video)
-    # les numéros DJI se répètent d'un vol à l'autre ; le lanceur d'étape 2 ne cherche que par le nom
-    if trouves and os.path.normpath(trouves[0]) != os.path.normpath(sortie):
-        return "PROBLÈME", f"« {nom} » existe déjà pour un autre vol que chemin : {trouves[0]} (attendu : {sortie})"
-    journaux = {n: sorted(glob.glob(os.path.join(glob.escape(sortie), f"{nom}_etape{n}_*.log"))) for n in (1, 2)}
-    suivie = os.path.join(sortie, f"tracked_{nom}.mp4")
+    # les numéros DJI se répètent d'un jour à l'autre : c'est la date qui distingue deux vidéos du même nom.
+    # Même nom ET même date (deux drones) : le vol noté par FLAIR doit être celui du chemin
+    origine = chemins.video_d_origine(ident) if os.path.isdir(sortie) else ""
+    vols = [chemins.mission(os.path.realpath(os.path.join(chemins.RACINE, p))) for p in (origine, video)]
+    if origine and all(m.startswith("MAN_") for m in vols) and vols[0] != vols[1]:
+        return "PROBLÈME", f"« {ident} » existe déjà pour un autre vol que chemin : {vols[0]} (attendu : {vols[1]})"
+    journaux = {n: sorted(glob.glob(os.path.join(glob.escape(sortie), f"{ident}_etape{n}_*.log"))) for n in (1, 2)}
+    suivie = os.path.join(sortie, f"{ident}_tracked.mp4")
     etape2 = "code/etapes/1_flair/lancer_segmentation_etape2.sh"
 
     # --- 1a / 1b : avant l'étape 2 (étape 1 à lancer, en cours, ou choix des pistes)
     if not journaux[2]:
         if os.path.exists(suivie):
             return "PROBLÈME", f"vidéo de tracking sans journal d'étape 2 : état à vérifier à la main dans {sortie}"
-        pdf = [p for p in (f"{nom}_all_masks.pdf", f"all_masks_{nom}.pdf") if os.path.exists(os.path.join(sortie, p))]
+        pdf = [p for p in (f"{ident}_all_masks.pdf",) if os.path.exists(os.path.join(sortie, p))]
         if journaux[1]:
             fin = derniere_ligne(journaux[1][-1])
             # lancer_segmentation_etape1.sh écrit FIN NORMALE ou ÉCHEC ; sans l'un des deux, le calcul n'est pas fini
@@ -237,7 +239,7 @@ def etat(chemins, v):
             # chemin relatif à truel/indonesia, comme les commandes
             if not os.path.isfile(os.path.join(chemins.RACINE, video)):
                 return "PROBLÈME", f"vidéo introuvable : {video}"
-            return "COMMANDE", sbatch_gpu(chemins.DIVERS_REL, f"flair1_{nom}", "48G", "02:00:00",
+            return "COMMANDE", sbatch_gpu(chemins.DIVERS_REL, f"flair1_{ident}", "48G", "02:00:00",
                                           "code/etapes/1_flair/lancer_segmentation_etape1.sh", nom, video,
                                           *REGLAGES_ETAPE1)
         if not v["pistes"]:   # 1b : choix de l'opérateur
@@ -247,7 +249,7 @@ def etat(chemins, v):
                                                ("si aucune n'est bonne (on cliquera alors l'animal sur quelques images)",
                                                 "aucun")))
         mode = ["aucun"] if v["pistes"] == "aucun" else ["garder", ",".join(re.findall(r"\d+", v["pistes"]))]
-        return "COMMANDE", sbatch_gpu(chemins.DIVERS_REL, f"flair2_{nom}", "128G", "03:00:00", etape2, nom, *mode)
+        return "COMMANDE", sbatch_gpu(chemins.DIVERS_REL, f"flair2_{ident}", "128G", "03:00:00", etape2, ident, *mode)
 
     # --- 1c : étape 2 lancée (en cours, en échec, carnet d'annotation, ou validée)
     journal = journaux[2][-1]
@@ -262,11 +264,11 @@ def etat(chemins, v):
             return "PROBLÈME", f"étape 2 en échec : lire {journal} ; cause corrigée, renommer ce journal en .log.echec et relancer main.py"
         return "ATTENTE", f"étape 2 en cours (ou interrompue) : lire {journal}"
     if "carnet" in fin:   # pistes = "aucun" ou « annoter » : l'opérateur clique l'animal
-        points = os.path.join(sortie, f"points_{nom}.json")
+        points = os.path.join(sortie, f"{ident}_points.json")
         if os.path.exists(points) and os.path.getmtime(points) > os.path.getmtime(journal):
-            return "COMMANDE", sbatch_gpu(chemins.DIVERS_REL, f"flair2_{nom}", "128G", "03:00:00", etape2, nom,
+            return "COMMANDE", sbatch_gpu(chemins.DIVERS_REL, f"flair2_{ident}", "128G", "03:00:00", etape2, ident,
                                           "points", points)
-        return "OPÉRATEUR", (f"1. ouvrir dans JupyterLab le carnet {os.path.join(sortie, f'annotation_{nom}.ipynb')}\n"
+        return "OPÉRATEUR", (f"1. ouvrir dans JupyterLab le carnet {os.path.join(sortie, f'{ident}_annotation.ipynb')}\n"
                              f"     2. cliquer l'animal sur chaque image proposée, puis exécuter la 2e cellule\n"
                              f"     3. relancer : python3 code/main.py (rien à changer dans main.py)")
     if not os.path.exists(suivie):
@@ -282,7 +284,7 @@ def etat(chemins, v):
                                            ("si le tracking est bon", f"valide {repere}"),
                                            ("sinon, avec les images où recliquer l'animal (numéros ou m:ss)",
                                             f"annoter 990 1:39 {repere}")))
-    return "COMMANDE", shlex.join(["bash", etape2, nom, *(["valider"] if verdict == ["valide"] else verdict)])
+    return "COMMANDE", shlex.join(["bash", etape2, ident, *(["valider"] if verdict == ["valide"] else verdict)])
 
 
 def etape_FLAIR(chemins, v, file_slurm):
@@ -297,20 +299,21 @@ def etape_FLAIR(chemins, v, file_slurm):
         tuple[str, str]: (genre, message) ; ATTENTE si un travail flair1_ ou flair2_ de la vidéo est en file, sinon la
         sortie de etat.
     """
-    if {f"flair1_{v['video']}", f"flair2_{v['video']}"} & file_slurm:
+    ident = chemins.identifiant(v["video"], v["chemin"])
+    if {f"flair1_{ident}", f"flair2_{ident}"} & file_slurm:
         return "ATTENTE", "travail dans la file SLURM"
     return etat(chemins, v)
 
 
 # ===================== ÉTAPE 2 — frame_selection (etapes/2_frame_selection) : masques -> top 10 % =====================
 # Pour une vidéo VALIDÉE : seuils absolus, recadrages 4K, mesures, score (filtre reflets < 8 %), top 10 % par piste.
-# Résultats dans <vidéo>/2_frame_selection. Les vidéos à scorer sont regroupées dans UNE commande commune (actions).
+# Résultats dans <date>_<vidéo>/<date>_<vidéo>_2_frame_selection. Les vidéos à scorer sont regroupées dans UNE commande commune (actions).
 def etape_frame_selection(chemins, nom, video, journal, file_slurm):
-    """Étape 2 du pipeline : état du score d'une vidéo validée, lu dans <vidéo>/2_frame_selection.
+    """Étape 2 du pipeline : état du score d'une vidéo validée, lu dans <date>_<vidéo>_2_frame_selection.
 
     Args:
         chemins (module): config/chemins.py.
-        nom (str): nom de la vidéo.
+        nom (str): identifiant <date>_<nom> de la vidéo.
         video (str): chemin de la vidéo.
         journal (str): journal du dernier calcul d'étape 2 de FLAIR ; une sélection plus ancienne ne compte pas.
         file_slurm (set | None): travaux en file.
@@ -319,11 +322,11 @@ def etape_frame_selection(chemins, nom, video, journal, file_slurm):
         tuple: (genre, message, score : (parametres.json, contenu) ou None, a_lancer : True si la vidéo rejoint la
             commande commune).
     """
-    dossier = chemins.dossier("selection", nom, video)
-    chaine = os.path.join(dossier, "chaine.log")
+    dossier = chemins.dossier("selection", nom)
+    chaine = chemins.fichier(dossier, "chaine.log")
     texte = lire(chaine) if os.path.isfile(chaine) else ""
     if "=== FIN NORMALE" in texte and os.path.getmtime(chaine) >= os.path.getmtime(journal):
-        parametres = os.path.join(dossier, "score", "parametres.json")
+        parametres = chemins.fichier(chemins.fichier(dossier, "score"), "parametres.json")
         if not os.path.exists(parametres):
             return "VALIDÉE", "sélection faite : aucune image retenue (seuils ou reflets), pas de SIFT", None, False
         try:
@@ -344,14 +347,14 @@ def etape_frame_selection(chemins, nom, video, journal, file_slurm):
 
 
 # ========= ÉTAPES 3 et 4 — SIFT et matching (etapes/3_sift, etapes/4_matching) : top 10 % -> top 5 par piste =========
-# Points-clés dans chaque piste (<vidéo>/3_sift_output) puis paires entre toutes les pistes (<vidéo>/4_matching_output),
+# Points-clés dans chaque piste (<date>_<vidéo>_3_sift_output) puis paires entre toutes les pistes (<date>_<vidéo>_4_matching_output),
 # lancés ensemble par lancer_appariement.sh, avec le fichier des identités (chemins.IDENTITES_REL).
 def sift_de_la_video(divers, nom, depuis):
     """Cherche les lancements de lancer_appariement.sh qui contiennent la vidéo.
 
     Args:
         divers (str): dossier divers (absolu) où chercher.
-        nom (str): nom de la vidéo.
+        nom (str): identifiant <date>_<nom> de la vidéo.
         depuis (float): date du score ; un lancement plus ancien ne compte pas.
 
     Returns:
@@ -375,7 +378,7 @@ def etape_SIFT_matching(chemins, nom, score, file_slurm):
 
     Args:
         chemins (module): config/chemins.py.
-        nom (str): nom de la vidéo.
+        nom (str): identifiant <date>_<nom> de la vidéo.
         score (tuple): (parametres.json, contenu) du score.
         file_slurm (set | None): travaux en file.
 
@@ -434,17 +437,18 @@ def actions(chemins, videos, file_slurm, identites=None):
     a_scorer, comparables, nouvelles = [], [], []
     for v in verifier_videos(videos):
         nom = v["video"]
+        ident = chemins.identifiant(nom, v["chemin"])        # <date>_<nom> : la clé de la vidéo après l'étape 1
         genre, message = etape_FLAIR(chemins, v, file_slurm)                              # étape 1
         if genre == "VALIDÉE":
-            genre, message, score, a_lancer = etape_frame_selection(chemins, nom, v["chemin"], message, file_slurm)   # étape 2
+            genre, message, score, a_lancer = etape_frame_selection(chemins, ident, v["chemin"], message, file_slurm)   # étape 2
             if a_lancer:
-                a_scorer.append(nom)
+                a_scorer.append(ident)
             if score:
-                genre, message, comparable, a_lancer = etape_SIFT_matching(chemins, nom, score, file_slurm)   # étapes 3-4
+                genre, message, comparable, a_lancer = etape_SIFT_matching(chemins, ident, score, file_slurm)   # étapes 3-4
                 if comparable:
-                    comparables.append(nom)
+                    comparables.append(ident)
                 if a_lancer:
-                    nouvelles.append(nom)
+                    nouvelles.append(ident)
         ajouter([nom], genre, message)
     # étape 2, commande commune : une chaîne de score pour toutes les vidéos validées
     if a_scorer:

@@ -1,6 +1,6 @@
 """Rôle   : mesure le masque et la boîte de chaque animal, image par image.
 Entrée : les masques de FLAIR et les images 1920 de la vidéo.
-Sortie : infos_masques/infos_masques.csv, lu par l'étape 2.
+Sortie : <date>_<nom>_infos_masques/<date>_<nom>_infos_masques.csv, lu par l'étape 2.
 Usage  : python infos_masques.py <nom> (lancé à la fin de FLAIR)
 """
 import argparse
@@ -20,19 +20,19 @@ import chemins  # arborescence par date : config/chemins.py
 # RÉGLAGES : le nom de la vidéo (donné en ligne de commande) fixe tous les chemins, comme dans segmenter_la_video.py
 # ------------------------------------------------------------------------------------------------------------
 parser = argparse.ArgumentParser(description="Mesure le masque et la boîte de chaque individu, image par image.")
-parser.add_argument("nom", help="nom de la vidéo (dossier photo_id/<site>/<date>_<nom>/1_flair_output)")
+parser.add_argument("nom", help="nom de la vidéo, ou son identifiant <date>_<nom> (dossier photo_id/<site>/<date>_<nom>/<date>_<nom>_1_flair_output)")
 parser.add_argument("--masques",
-                    help="dossier des masques, dans le dossier de la vidéo (défaut : masques_gardes_<nom>)")
+                    help="dossier des masques, dans le dossier de la vidéo (défaut : <date>_<nom>_masques_gardes)")
 args = parser.parse_args()
 
-NOM_VIDEO = args.nom
+NOM_VIDEO = chemins.identifiant(args.nom)      # <date>_<nom> : la clé de la vidéo, écrite dans la colonne video
 DOSSIER_RACINE = chemins.flair(NOM_VIDEO)
 DOSSIER_IMAGES = chemins.images_1920(NOM_VIDEO)
-DOSSIER_MASQUES = DOSSIER_RACINE + "/" + (args.masques or "masques_gardes_" + NOM_VIDEO)
-DOSSIER_SORTIE = DOSSIER_RACINE + "/infos_masques"
-FICHIER_SORTIE = DOSSIER_SORTIE + "/infos_masques.csv"
-FICHIER_PROVENANCE = DOSSIER_SORTIE + "/provenance.json"
-FICHIER_TEMPS = DOSSIER_RACINE + "/temps_" + NOM_VIDEO + ".json"
+DOSSIER_MASQUES = DOSSIER_RACINE + "/" + (args.masques or NOM_VIDEO + "_masques_gardes")
+DOSSIER_SORTIE = chemins.fichier(DOSSIER_RACINE, "infos_masques")
+FICHIER_SORTIE = chemins.fichier(DOSSIER_SORTIE, "infos_masques.csv")
+FICHIER_PROVENANCE = chemins.fichier(DOSSIER_SORTIE, "provenance.json")
+FICHIER_TEMPS = chemins.fichier(DOSSIER_RACINE, "temps.json")
 
 # Mesures de qualité d'image. Choix de départ, pas des valeurs validées : à confirmer sur des exemples.
 # Elles sont données pour information : aucune n'écarte d'image. La sélection recalcule reflets et netteté sur les
@@ -170,12 +170,12 @@ def numero(nom_fichier):
     """Lit le numéro d'image dans un nom de fichier.
 
     Args:
-        nom_fichier (str): ex. frame_478.npy.
+        nom_fichier (str): ex. 20260327_DJI_0356_frame_478.npy.
 
     Returns:
         int: ex. 478.
     """
-    return int(re.findall(r"\d+", nom_fichier)[0])
+    return int(re.search(r"frame_(\d+)\.npy$", nom_fichier).group(1))
 
 
 def fabriquer_masque(polygones, forme):
@@ -207,7 +207,7 @@ def temps_de(image):
         image (int): numéro d'image de l'extrait.
 
     Returns:
-        float | str: temps en secondes, arrondi au dixième ; "" sans temps_<nom>.json.
+        float | str: temps en secondes, arrondi au dixième ; "" sans <date>_<nom>_temps.json.
     """
     if reglages_temps is None:
         return ""
@@ -348,7 +348,7 @@ def arrondi(valeur, decimales):
 # ------------------------------------------------------------------------------------------------------------
 # PROGRAMME : une image après l'autre, un individu après l'autre
 # ------------------------------------------------------------------------------------------------------------
-fichiers = sorted((f for f in os.listdir(DOSSIER_MASQUES) if re.fullmatch(r"frame_\d+\.npy", f)), key=numero)
+fichiers = sorted((f for f in os.listdir(DOSSIER_MASQUES) if re.search(r"frame_\d+\.npy$", f)), key=numero)
 lignes = []
 # {piste: (numéro d'image, masque)} : la dernière image où cet individu avait un masque.
 precedent = {}
@@ -420,7 +420,7 @@ with open(FICHIER_SORTIE, "w", newline="") as sortie:
 
 # Le dictionnaire des colonnes : ce que mesure chacune, son unité, comment
 # elle est calculée (à joindre à tout envoi du tableau).
-with open(DOSSIER_SORTIE + "/dictionnaire_des_colonnes.csv", "w", newline="", encoding="utf-8") as f:
+with open(chemins.fichier(DOSSIER_SORTIE, "dictionnaire_des_colonnes.csv"), "w", newline="", encoding="utf-8") as f:
     ecrivain = csv.writer(f)
     ecrivain.writerow(["colonne", "ce_que_la_colonne_mesure", "unite", "comment_c_est_calcule"])
     for colonne in COLONNES:
