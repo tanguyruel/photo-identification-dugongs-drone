@@ -125,8 +125,6 @@ Pour situer ces chiffres :
 
 ![Paires les plus fortes entre des animaux non identifiés](docs/images/paires_candidates.jpg)
 
-Cette image vient d'un passage précédent : ses nombres diffèrent un peu de ceux du tableau.
-
 Ce ne sont **pas des identités** : personne n'a encore confirmé ces paires.
 
 ## État actuel du projet
