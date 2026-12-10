@@ -95,7 +95,6 @@ L'essai porte sur 38 des 39 vidéos (la dernière n'a aucune image sous 8 % de r
 |---|---|
 | la meilleure paire désigne le bon animal | 7 sur 7 |
 | les 5 paires affichées désignent toutes le bon animal | 7 sur 7 |
-| la meilleure paire relie deux vols différents | 5 sur 7 |
 
 Voici les points communs trouvés entre deux pistes d'un même animal. Les images sont telles que SIFT les analyse, en gris et avec l'éclairage aplati.
 
