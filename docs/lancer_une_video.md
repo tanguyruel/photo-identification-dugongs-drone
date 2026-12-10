@@ -35,6 +35,13 @@ VIDEO=/chemin/complet/vers/DJI_0042.MP4
 ```
 Les vidéos du projet sont dans `/marbec-data/megafauna-deep/indonesia/Data/MAN/` (on les lit, on n'y écrit rien). Le chemin doit contenir `Scientific/AAAAMMJJ` : cette date devient le début du nom du dossier de résultats (`photo_id/<site>/AAAAMMJJ_<vidéo>`).
 
+Sur une installation neuve seulement, créer les deux tableaux (s'ils existent déjà, ces commandes ne changent rien) :
+```bash
+mkdir -p photo_id
+[ -f photo_id/videos_a_traiter.csv ] || echo video,chemin,pistes,verdict > photo_id/videos_a_traiter.csv
+[ -f photo_id/identites_pistes.csv ] || echo video,piste,animal,vol,source > photo_id/identites_pistes.csv
+```
+
 Inscrire la vidéo dans le tableau (relancer la commande ne crée pas de doublon) :
 ```bash
 grep -qF "$NOM,$VIDEO," photo_id/videos_a_traiter.csv || echo "$NOM,$VIDEO,," >> photo_id/videos_a_traiter.csv
@@ -103,6 +110,8 @@ from visionner_videos import grille
 grille(["DJI_0042"])
 ```
 Regarder **toute** la vidéo : le masque coloré reste-t-il sur le bon animal ?
+
+Attention, si le dossier de travail a été changé avec `PHOTOID_TRUEL` : le carnet ne reçoit pas cette variable et peut montrer une vidéo du dossier habituel. Regarder alors le fichier que `main.py` indique (clic droit → *Download*).
 
 ```bash
 python3 code/main.py

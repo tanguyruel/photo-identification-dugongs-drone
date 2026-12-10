@@ -311,7 +311,7 @@ Les tests passent avec les versions de `requirements.txt` sur l'ordinateur, sur 
   - `~/venv_flair` pour FLAIR (versions dans `requirements-serveur-venv_flair.txt`) ;
   - `truel/venv_sift` pour tout le reste, mêmes versions que sur l'ordinateur. À créer une fois :
     `python3 -m venv /marbec-data/megafauna-deep/truel/venv_sift && /marbec-data/megafauna-deep/truel/venv_sift/bin/pip install -r <(grep -vE '^(ipykernel|jupyterlab)==' requirements.txt)`
-- Pour FLAIR, il faut aussi les poids de SAM 2 (`truel/indonesia/checkpoints/sam2_hiera_large.pt`) et, pour le carnet de clics, le noyau Jupyter `flair` :
+- Pour FLAIR, il faut aussi les poids de SAM 2 (`truel/indonesia/checkpoints/sam2_hiera_large.pt`, environ 900 Mo, [lien officiel de Meta](https://dl.fbaipublicfiles.com/segment_anything_2/072824/sam2_hiera_large.pt)) et, pour le carnet de clics, le noyau Jupyter `flair` :
   `~/venv_flair/bin/python -m ipykernel install --user --name flair`
 
 </details>
@@ -322,6 +322,12 @@ Après une modification, on lance :
 
 ```
 bash tests/tester_tout.sh
+```
+
+Sur Marbec-GPU, le Python du serveur n'a pas les bibliothèques et les tests échouent : il faut donner celui de `venv_sift`.
+
+```
+bash tests/tester_tout.sh /marbec-data/megafauna-deep/truel/venv_sift/bin/python
 ```
 
 Les programmes sont rejoués sur de petites images dessinées exprès, dont on connaît la bonne réponse. Si tout affiche `OK`, ce que les tests couvrent marche encore (FLAIR, qui demande un GPU, n'est pas testé). Cela prend une minute et demie, ne touche pas aux vraies données, et GitHub le refait à chaque envoi.
