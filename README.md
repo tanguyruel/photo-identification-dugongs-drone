@@ -83,13 +83,13 @@ Le mot « annotation » désigne donc deux choses : les clics (carnet `annotatio
 
 ### La sélection d'images
 
-Sur 38 vidéos, 80 758 images au départ : 47 828 passent les seuils absolus et 4 798 sont retenues (50 pistes). Le détail est dans l'[étape 2](etapes/2_frame_selection).
+Sur 39 vidéos, 85 142 images au départ : 49 193 passent les seuils absolus et 4 933 sont retenues (52 pistes). Le détail est dans l'[étape 2](etapes/2_frame_selection).
 
 ### La comparaison des pistes (évaluation préliminaire)
 
 **Pour l'instant, c'est l'annotation manuelle de Laura qui permet de confirmer ou non les propositions du programme.** On ne peut donc juger que les animaux qu'elle identifie avec certitude et que l'on retrouve dans plusieurs pistes : il y en a deux, avec 7 pistes en tout.
 
-L'essai porte sur 37 des 38 vidéos (la dernière n'a aucune image sous 8 % de reflets), soit 50 pistes, dont 49 comparées : une piste n'a pas deux images à 5 secondes d'écart.
+L'essai porte sur 38 des 39 vidéos (la dernière n'a aucune image sous 8 % de reflets), soit 52 pistes, dont 51 comparées : une piste n'a pas deux images à 5 secondes d'écart.
 
 | Sur ces 7 pistes | |
 |---|---|
@@ -101,8 +101,6 @@ Voici les points communs trouvés entre deux pistes d'un même animal. Les image
 
 ![Points communs entre deux pistes d'un même animal](docs/images/points_communs.jpg)
 
-Les images comparées ont été retenues avec une version un peu plus ancienne de la sélection : un nouveau passage complet peut donner des chiffres légèrement différents.
-
 C'est encourageant, mais pas une preuve :
 
 - il n'y a que deux animaux. Les 7 pistes se regroupent autour d'eux : ce ne sont pas 7 essais indépendants ;
@@ -112,13 +110,13 @@ C'est encourageant, mais pas une preuve :
 
 ### Des réidentifications possibles, que l'évaluation ne compte pas
 
-Les chiffres ci-dessus ne reposent que sur l'annotation manuelle de Laura. Une paire entre deux pistes sans identité n'y est comptée ni juste ni fausse. Or, sur les 37 vidéos, c'est là que se trouvent les paires qui ont le plus d'inliers :
+Les chiffres ci-dessus ne reposent que sur l'annotation manuelle de Laura. Une paire entre deux pistes sans identité n'y est comptée ni juste ni fausse. Or, sur les 38 vidéos, c'est là que se trouvent les paires qui ont le plus d'inliers :
 
 | Pistes | Inliers | Ce que l'on sait |
 |---|---|---|
-| `DJI_0921` p2 et `DJI_0922` p2 | 33 | deux vidéos qui se suivent dans le même vol : la même scène continue |
+| `DJI_0921` p2 et `DJI_0922` p2 | 38 | deux vidéos qui se suivent dans le même vol : la même scène continue |
 | `DJI_0921` p3 et `DJI_0922` p3 | 28 | de même |
-| `DJI_0356` p1 et `DJI_0921` p2 | 21 | deux vols différents, à six semaines d'écart : **possiblement le même individu** |
+| `DJI_0356` p1 et `DJI_0921` p2 | 19 | deux vols différents, à six semaines d'écart : **possiblement le même individu** |
 
 Pour situer ces chiffres :
 
@@ -126,6 +124,8 @@ Pour situer ces chiffres :
 - entre deux animaux connus et différents, on ne dépasse pas 7.
 
 ![Paires les plus fortes entre des animaux non identifiés](docs/images/paires_candidates.jpg)
+
+Cette image vient d'un passage précédent : ses nombres diffèrent un peu de ceux du tableau.
 
 Ce ne sont **pas des identités** : personne n'a encore confirmé ces paires.
 

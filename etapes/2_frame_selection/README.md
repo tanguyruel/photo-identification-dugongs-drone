@@ -21,17 +21,17 @@ On fait quatre choses, dans cet ordre. Sous chacune, les paramètres qui la règ
 
 ### 1. On écarte les mauvais masques
 
-On regarde uniquement la silhouette trouvée par FLAIR, en 1 920 px. Une image qui échoue à plusieurs tests n'est comptée qu'au premier. Les nombres viennent de 38 vidéos, soit 80 758 images au départ.
+On regarde uniquement la silhouette trouvée par FLAIR, en 1 920 px. Une image qui échoue à plusieurs tests n'est comptée qu'au premier. Les nombres viennent de 39 vidéos, soit 85 142 images au départ.
 
 | On écarte l'image si | Parce que | Écartées | Il en reste |
 |---|---|---|---|
-| le masque est en plusieurs morceaux | FLAIR s'est trompé | 3 733 | 77 025 |
-| plus de 5 % du masque est sur un autre animal | on mesurerait le voisin | 5 148 | 71 877 |
-| on ne sait pas de quel côté est la tête | on ne peut pas repérer le dos | 11 247 | 60 630 |
-| l'animal touche le bord de l'image | il est coupé | 943 | 59 687 |
-| le masque change beaucoup depuis l'image d'avant | le tracking a sauté | 3 615 | 56 072 |
-| il n'y avait pas de masque à l'image d'avant | on ne peut pas vérifier | 54 | 56 018 |
-| la piste est celle d'un petit | on n'identifie pas les jeunes | 8 190 | 47 828 |
+| le masque est en plusieurs morceaux | FLAIR s'est trompé | 3 912 | 81 230 |
+| plus de 5 % du masque est sur un autre animal | on mesurerait le voisin | 5 320 | 75 910 |
+| on ne sait pas de quel côté est la tête | on ne peut pas repérer le dos | 12 591 | 63 319 |
+| l'animal touche le bord de l'image | il est coupé | 949 | 62 370 |
+| le masque change beaucoup depuis l'image d'avant | le tracking a sauté | 3 834 | 58 536 |
+| il n'y avait pas de masque à l'image d'avant | on ne peut pas vérifier | 59 | 58 477 |
+| la piste est celle d'un petit | on n'identifie pas les jeunes | 9 284 | 49 193 |
 
 La tête est repérée par deux indices : l'étranglement avant la queue et la largeur des deux bouts. S'ils ne désignent pas le même bout, ou si le premier est trop faible (`ECART_MIN`), on considère qu'on ne sait pas.
 
@@ -67,7 +67,7 @@ On le découpe dans l'image 4K, on le tourne pour que la tête soit à droite et
 
 Le recadrage 4K est d'abord ramené à 400 px de long, pour que toutes les images soient comparables. C'est sur cette version qu'on mesure les reflets, la profondeur, la netteté et le contraste, dans la zone du dos : de 10 à 90 % de la longueur, sans les bords ni les nageoires. La solidité, elle, porte sur la silhouette entière du corps, nageoires retirées. Si 8 % de la zone du dos ou plus est blanche à cause du soleil, on écarte l'image.
 
-Sur les 38 vidéos (47 828 images après les seuils), 3 669 images partent ainsi. 111 autres ne sont pas notées, car le recadrage ou une mesure est impossible. Il en reste 44 048.
+Sur les 39 vidéos (49 193 images après les seuils), 3 669 images partent ainsi. 121 autres ne sont pas notées, car le recadrage ou une mesure est impossible. Il en reste 45 403.
 
 | Nom dans le code | Valeur | Ce qu'il règle | Si on l'augmente | Fichier |
 |---|---|---|---|---|
@@ -91,7 +91,7 @@ Chaque image reçoit quatre notes.
 | solidité | les creux dans le masque | peu de creux |
 | contraste | l'écart entre parties claires et sombres du dos | un écart faible |
 
-Chaque note est comparée aux autres images de la même piste (même animal, même lumière). Le score est la somme des quatre, sans pondération. On garde les 10 % meilleures de chaque piste, et au moins 40 images. Sur les 38 vidéos, on obtient 4 798 images, pour 50 pistes. Une vidéo n'en a aucune : toutes ses images ont trop de reflets.
+Chaque note est comparée aux autres images de la même piste (même animal, même lumière). Le score est la somme des quatre, sans pondération. On garde les 10 % meilleures de chaque piste, et au moins 40 images. Sur les 39 vidéos, on obtient 4 933 images, pour 52 pistes. Une vidéo n'en a aucune : toutes ses images ont trop de reflets.
 
 | Nom dans le code | Valeur | Ce qu'il règle | Si on l'augmente | Fichier |
 |---|---|---|---|---|
