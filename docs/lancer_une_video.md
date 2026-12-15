@@ -20,6 +20,20 @@ Les exemples ci-dessous prennent la vidéo `DJI_0042`, filmée le 20260508, et l
 
 Ouvrir un terminal dans JupyterLab : bouton **+**, puis **Terminal**. Taper les commandes une par une.
 
+Choisir le site : UM ou Sangihe
+Importer toutes les noms de vidéos dans DATA
+```bash
+find /marbec-data/megafauna-deep/indonesia/Data/MAN/Sangihe-island-monitoring/Scientific -type f -name "*.MP4" -exec basename {} \;
+```
+Définir VIDEO
+Récupérer le chemin de la vidéo dans CHEMIN
+```bash
+find /marbec-data/megafauna-deep/indonesia/Data/MAN/Sangihe-island-monitoring/Scientific -type f -name "$NOM"
+```
+
+
+---
+
 Aller dans le dossier de travail :
 ```bash
 cd /marbec-data/megafauna-deep/truel/indonesia

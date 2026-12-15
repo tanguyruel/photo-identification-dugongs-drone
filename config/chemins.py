@@ -11,30 +11,41 @@ import sys
 import tempfile
 
 # Racine des données : la variable PHOTOID_TRUEL si elle existe, sinon le serveur, sinon le Mac.
-TRUEL = os.environ.get("PHOTOID_TRUEL") or next(
+"""TRUEL = os.environ.get("PHOTOID_TRUEL") or next(
     (r for r in ("/marbec-data/megafauna-deep/truel", os.path.expanduser("~/dugong-data/truel")) if os.path.isdir(r)),
-    "/marbec-data/megafauna-deep/truel")
-RACINE = os.path.join(TRUEL, "indonesia")
-CHECKPOINTS = os.path.join(RACINE, "checkpoints")       # poids de SAM 2 (à côté de venv_flair)
+    "/marbec-data/megafauna-deep/truel")"""
+#RACINE = os.path.join(TRUEL, "indonesia")
+#CHECKPOINTS = os.path.join(RACINE, "checkpoints")       # poids de SAM 2 (à côté de venv_flair)
 # Noms des dossiers SOUS la racine (relatifs : les fonctions les joignent à RACINE au
 # moment de l'appel ; les commandes de main.py partent de RACINE)
-DONNEES_REL = os.path.join("data", "man")          # classeurs de Laura (les vidéos restent chez elle, jamais touchées)
-RESULTATS_REL = "photo_id"                          # résultats : <site>/<date>_<vidéo>/<date>_<vidéo>_<numéro>_<étape>
+# DONNEES_REL = os.path.join("data", "man")          # classeurs de Laura (les vidéos restent chez elle, jamais touchées)
+# RESULTATS_REL = "photo_id"                          # résultats : <site>/<date>_<vidéo>/<date>_<vidéo>_<numéro>_<étape>
 # ce qui n'appartient à aucune vidéo (matching entre toutes les vidéos, journaux SLURM)
-DIVERS_REL = "divers"
+# DIVERS_REL = "divers"
 # rempli par l'opérateur, lu par main.py : video,chemin,pistes,verdict
-VIDEOS_REL = os.path.join(RESULTATS_REL, "videos_a_traiter.csv")
+# VIDEOS_REL = os.path.join(RESULTATS_REL, "videos_a_traiter.csv")
 # identités déjà connues (video,piste,animal,vol,source), pour SIFT et matching
-IDENTITES_REL = os.path.join(RESULTATS_REL, "identites_pistes.csv")
-DONNEES = os.path.join(RACINE, DONNEES_REL)
-RESULTATS = os.path.join(RACINE, RESULTATS_REL)
+#IDENTITES_REL = os.path.join(RESULTATS_REL, "identites_pistes.csv")
+#DONNEES = os.path.join(RACINE, DONNEES_REL)
+#RESULTATS = os.path.join(RACINE, RESULTATS_REL)
 # classeurs des vols (annotation manuelle)
-CLASSEURS = {"sangihe": os.path.join(DONNEES, "Sangihe-island_MAN_flights.xlsx"),
-             "um": os.path.join(DONNEES, "Um-island-MAN_flights.xlsx")}
-RECAP = os.path.join(RESULTATS, "recap_videos.csv")   # une ligne par vidéo passée dans FLAIR
+#CLASSEURS = {"sangihe": os.path.join(DONNEES, "Sangihe-island_MAN_flights.xlsx"),
+#             "um": os.path.join(DONNEES, "Um-island-MAN_flights.xlsx")}
+# RECAP = os.path.join(RESULTATS, "recap_videos.csv")   # une ligne par vidéo passée dans FLAIR
 # nom court -> dossier de l'étape, dans le dossier de la vidéo
 ETAPES = {"flair": "1_flair_output", "selection": "2_frame_selection", "sift": "3_sift_output",
           "matching": "4_matching_output"}
+
+ROOT = "/marbec-data/megafauna-deep/indonesia"
+DATA = os.path.join(ROOT, "Data/MAN") # A renommer en DATA un de ces jours
+OUTPUT = os.path.join(ROOT, "Photoid") # A renommer en photoID un de ces jours
+
+# Etape 1 remplir manuellement le fichier avec les vidéos qu'on veut traiter
+# VIDEOS_TO_PROCESS = os.path.join(OUTPUT, "videos_to_process.csv"
+VIDEOS_TO_PROCESS = os.path.join("/marbec-data/megafauna-deep/cmonchy/photo_id", "videos_a_traiter.csv")
+IDENTITES_REL = os.path.join("/marbec-data/megafauna-deep/cmonchy/photo_id", "identites_pistes.csv")
+
+# Etape 2 remplir automatiquement le fichier avec les vidéos qu'il reste à traiter
 
 
 DATE_VOL = re.compile(r"/Scientific/(\d{8})/")     # dossier du vol chez Laura : .../Scientific/AAAAMMJJ/...
@@ -117,9 +128,11 @@ def dossier_video(nom, video=None):
     """
     if video:
         site, date = depuis_video(video)
-        return os.path.join(RACINE, RESULTATS_REL, site, f"{date}_{nom}")
+        # return os.path.join(RACINE, RESULTATS_REL, site, f"{date}_{nom}")
+        return os.path.join(OUTPUT, site, f"{date}_{nom}")
     site, ident = trouver(nom)
-    return os.path.join(RACINE, RESULTATS_REL, site, ident)
+    # return os.path.join(RACINE, RESULTATS_REL, site, ident)
+    return os.path.join(OUTPUT, site, ident)
 
 
 def identifiant(nom, video=None):

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PAS NECESSAIRE
 """Rôle   : le seul programme à lancer : dit la prochaine étape de chaque vidéo.
 Entrée : videos_a_traiter.csv et les dossiers des vidéos (photo_id/).
 Sortie : à l'écran, les commandes et les choix à faire ; rien n'est lancé sans --executer.
@@ -16,7 +17,8 @@ import shlex
 import subprocess
 import sys
 
-sys.dont_write_bytecode = True   # importer chemins.py ne doit rien écrire à côté du code
+# pas sûr que ce soit nécessaire
+# sys.dont_write_bytecode = True   # importer chemins.py ne doit rien écrire à côté du code
 
 # L'OPÉRATEUR remplit un fichier HORS DU DÉPÔT, photo_id/videos_a_traiter.csv (chemins.VIDEOS_REL), une ligne par vidéo :
 #   video   : nom unique « numéro_vol » (lettres, chiffres, _ ou -), ex. DJI_0042_M171
@@ -563,7 +565,8 @@ def main(arguments, videos=None, identites=None):
         return
     executer = "--executer" in arguments
     chemins = charger_chemins()
-    fichier = os.path.join(chemins.RACINE, chemins.VIDEOS_REL)
+    # fichier = os.path.join(chemins.RACINE, chemins.VIDEOS_REL)
+    fichier = chemins.VIDEOS_TO_PROCESS
     videos = lire_videos(fichier) if videos is None else videos
     identites = chemins.IDENTITES_REL if identites is None else identites
     if not videos:
@@ -571,7 +574,8 @@ def main(arguments, videos=None, identites=None):
     file_slurm = travaux_en_file()
     if executer and file_slurm is None:   # sans la file, on pourrait lancer deux fois le même travail
         sys.exit("STOP : file SLURM non consultée (squeue indisponible) ; rien n'est lancé.")
-    attendu = os.path.join(chemins.RACINE, "code")
+    # attendu = os.path.join(chemins.RACINE, "code")
+    attendu = chemins.OUTPUT
     ici = os.path.dirname(os.path.abspath(__file__))
     if os.path.realpath(ici) != os.path.realpath(attendu):
         print(f"ATTENTION : ce dépôt est dans {ici}, mais les commandes affichées supposent {attendu} (voir "
@@ -584,7 +588,7 @@ def main(arguments, videos=None, identites=None):
     if not executer:
         return
     print("\n--executer : lancement des commandes sbatch")
-    for action, statut in appliquer(faits, chemins.RACINE, True, dire=print):
+    for action, statut in appliquer(faits, chemins.OUTPUT, False, dire=print):
         if statut in ("lancée", "échec"):
             print(f"  {statut} : {', '.join(action['videos'])}")
 
