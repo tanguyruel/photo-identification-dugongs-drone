@@ -25,7 +25,6 @@ COLONNES_RAISONS = {"plusieurs_morceaux": "ecartes_plusieurs_morceaux", "recouve
                     "iou_vide_premiere_image": "ecartes_premiere_image_de_la_piste",
                     "piste_jeune": "ecartes_piste_jeune", "passe": "passent"}
 
-
 def nom_complet(court):
     """Retrouve l'identifiant <date>_<nom> d'une vidéo rangée.
 

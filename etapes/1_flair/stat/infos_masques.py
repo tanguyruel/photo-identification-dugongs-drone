@@ -13,8 +13,15 @@ import re
 import numpy as np
 import cv2
 import sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "config"))
-import chemins  # arborescence par date : config/chemins.py
+from pathlib import Path
+#sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "config"))
+#import chemins  # arborescence par date : config/chemins.py
+
+
+# Chemins
+ROOT = "/marbec-data/megafauna-deep/indonesia"
+DATA = os.path.join(ROOT, "Data/MAN") # A renommer en DATA un de ces jours
+OUTPUT = os.path.join(ROOT, "photoID")
 
 # ------------------------------------------------------------------------------------------------------------
 # RÉGLAGES : le nom de la vidéo (donné en ligne de commande) fixe tous les chemins, comme dans segmenter_la_video.py
@@ -25,14 +32,24 @@ parser.add_argument("--masques",
                     help="dossier des masques, dans le dossier de la vidéo (défaut : <date>_<nom>_masques_gardes)")
 args = parser.parse_args()
 
-NOM_VIDEO = chemins.identifiant(args.nom)      # <date>_<nom> : la clé de la vidéo, écrite dans la colonne video
+NOM_VIDEO = args.nom
+# rerouve le chemin du dossier à partir du nom de la vidéo
+OUTPUT_VIDEO = next((str(p.resolve()) for p in Path(OUTPUT).rglob(NOM_VIDEO) if p.is_dir()), None)
+OUTPUT_IMAGES = os.path.join(OUTPUT_VIDEO, f"{NOM_VIDEO}_1_flair_output",f"{NOM_VIDEO}_images_1920") 
+MASKS_PATH = os.path.join(OUTPUT_VIDEO, f"{NOM_VIDEO}_1_flair_output", f"{NOM_VIDEO}_masques_gardes")
+OUTPUT_PATH = os.path.join(OUTPUT_VIDEO,"infos_masques")
+OUTPUT_FILE = os.path.join(OUTPUT_PATH, "infos_masques.csv")
+OUTPUT_JSON = os.path.join(OUTPUT_PATH, "provenance.json")
+TIME_FILE = os.path.join(OUTPUT_VIDEO, "temps.json")
+
+'''NOM_VIDEO = chemins.identifiant(args.nom)      # <date>_<nom> : la clé de la vidéo, écrite dans la colonne video
 DOSSIER_RACINE = chemins.flair(NOM_VIDEO)
 DOSSIER_IMAGES = chemins.images_1920(NOM_VIDEO)
 DOSSIER_MASQUES = DOSSIER_RACINE + "/" + (args.masques or NOM_VIDEO + "_masques_gardes")
 DOSSIER_SORTIE = chemins.fichier(DOSSIER_RACINE, "infos_masques")
 FICHIER_SORTIE = chemins.fichier(DOSSIER_SORTIE, "infos_masques.csv")
 FICHIER_PROVENANCE = chemins.fichier(DOSSIER_SORTIE, "provenance.json")
-FICHIER_TEMPS = chemins.fichier(DOSSIER_RACINE, "temps.json")
+FICHIER_TEMPS = chemins.fichier(DOSSIER_RACINE, "temps.json")'''
 
 # Mesures de qualité d'image. Choix de départ, pas des valeurs validées : à confirmer sur des exemples.
 # Elles sont données pour information : aucune n'écarte d'image. La sélection recalcule reflets et netteté sur les
@@ -193,11 +210,11 @@ def fabriquer_masque(polygones, forme):
     return masque
 
 
-if os.path.exists(FICHIER_TEMPS):
-    reglages_temps = json.load(open(FICHIER_TEMPS))
+if os.path.exists(TIME_FILE): #FICHIER_TEMPS
+    reglages_temps = json.load(open(TIME_FILE)) #FICHIER_TEMPS
 else:
     reglages_temps = None
-    print("ATTENTION :", FICHIER_TEMPS, "introuvable : la colonne temps_dans_la_video_s restera vide")
+    print("ATTENTION :", TIME_FILE, "introuvable : la colonne temps_dans_la_video_s restera vide") #FICHIER_TEMPS
 
 
 def temps_de(image):
@@ -348,7 +365,7 @@ def arrondi(valeur, decimales):
 # ------------------------------------------------------------------------------------------------------------
 # PROGRAMME : une image après l'autre, un individu après l'autre
 # ------------------------------------------------------------------------------------------------------------
-fichiers = sorted((f for f in os.listdir(DOSSIER_MASQUES) if re.search(r"frame_\d+\.npy$", f)), key=numero)
+fichiers = sorted((f for f in os.listdir(MASKS_PATH) if re.search(r"frame_\d+\.npy$", f)), key=numero) # DOSSIER_MASQUES
 lignes = []
 # {piste: (numéro d'image, masque)} : la dernière image où cet individu avait un masque.
 precedent = {}
@@ -357,12 +374,12 @@ for fichier in fichiers:
     image = numero(fichier)
 
     # L'image : en niveaux de gris (0 à 255, nombres décimaux sur 32 bits) et son canal le plus sombre min(R, V, B).
-    photo = cv2.imread(os.path.join(DOSSIER_IMAGES, "%05d.jpg" % image))
+    photo = cv2.imread(os.path.join(OUTPUT_IMAGES, "%05d.jpg" % image)) # DOSSIER_IMAGES
     gris = cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY).astype(np.float32)
     sombre = photo.min(axis=2).astype(np.float32)
 
     # Les masques de cette image : {piste: masque}, sans les masques vides, et la boîte de chacun.
-    polygones = np.load(os.path.join(DOSSIER_MASQUES, fichier), allow_pickle=True).item()
+    polygones = np.load(os.path.join(MASKS_PATH, fichier), allow_pickle=True).item() # DOSSIER_MASQUES
     masques = {int(piste): fabriquer_masque(p, gris.shape) for piste, p in polygones.items()}
     masques = {piste: m for piste, m in masques.items() if m.any()}
     boites = {piste: cv2.boundingRect(m) for piste, m in masques.items()}    # (x, y, largeur, hauteur)
@@ -412,15 +429,16 @@ for fichier in fichiers:
     # Pour comparer avec l'image suivante.
     precedent.update({piste: (image, m) for piste, m in masques.items()})
 
-os.makedirs(DOSSIER_SORTIE, exist_ok=True)
-with open(FICHIER_SORTIE, "w", newline="") as sortie:
+os.makedirs(OUTPUT_PATH, exist_ok=True) # DOSSIER_SORTIE
+with open(OUTPUT_FILE, "w", newline="") as sortie: # FICHIER_SORTIE
     ecrivain = csv.DictWriter(sortie, fieldnames=COLONNES)
     ecrivain.writeheader()
     ecrivain.writerows(lignes)
 
 # Le dictionnaire des colonnes : ce que mesure chacune, son unité, comment
 # elle est calculée (à joindre à tout envoi du tableau).
-with open(chemins.fichier(DOSSIER_SORTIE, "dictionnaire_des_colonnes.csv"), "w", newline="", encoding="utf-8") as f:
+# with open(chemins.fichier(DOSSIER_SORTIE, "dictionnaire_des_colonnes.csv"), "w", newline="", encoding="utf-8") as f:
+with open(os.path.join(OUTPUT_PATH, "dictionnaire_des_colonnes.csv"), "w", newline="", encoding="utf-8") as f:
     ecrivain = csv.writer(f)
     ecrivain.writerow(["colonne", "ce_que_la_colonne_mesure", "unite", "comment_c_est_calcule"])
     for colonne in COLONNES:
@@ -430,8 +448,8 @@ with open(chemins.fichier(DOSSIER_SORTIE, "dictionnaire_des_colonnes.csv"), "w",
 provenance = {
     "video": NOM_VIDEO,
     "date": datetime.datetime.now().isoformat(timespec="seconds"),
-    "masques_lus": DOSSIER_MASQUES,
-    "images_lues": DOSSIER_IMAGES,
+    "masques_lus": MASKS_PATH, #DOSSIER_MASQUES,
+    "images_lues": OUTPUT_IMAGES, #DOSSIER_IMAGES,
     "nb_images_avec_masque": len(fichiers),
     "nb_lignes": len(lignes),
     "animaux_suivis": sorted({ligne["numero_animal_suivi"] for ligne in lignes}),
@@ -443,4 +461,4 @@ provenance = {
     "script": os.path.basename(__file__),
     "script_sha256_16": hashlib.sha256(open(__file__, "rb").read()).hexdigest()[:16],
 }
-json.dump(provenance, open(FICHIER_PROVENANCE, "w"), ensure_ascii=False, indent=1)
+json.dump(provenance, open(OUTPUT_JSON, "w"), ensure_ascii=False, indent=1) # FICHIER_PROVENANCE
