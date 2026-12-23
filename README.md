@@ -54,7 +54,7 @@ flowchart TD
   class O1,O2 operateur
 ```
 
-Chaque étape a son dossier et son README : [1 · FLAIR](etapes/1_flair), [2 · frame_selection](etapes/2_frame_selection), [3 · SIFT](etapes/3_sift), [4 · matching](etapes/4_matching).
+Chaque étape a son dossier et son README : [1 · FLAIR](etapes/1_flair), [2 · frame_selection](etapes/2_frame_selection), [3 · SIFT](etapes/3_sift), [4 · matching](etapes/4_matching). Les figures qui contrôlent chaque étape sont dans [stat](stat).
 
 ### En images
 
@@ -263,15 +263,17 @@ Le code suit les 4 étapes, avec un dossier et un README par étape. Le numéro 
 
 ```
 photoID/                   le dossier de travail : le dépôt est copié dedans
-├── main.py                  le programme à lancer
+├── main.py                  le programme à lancer : il parcourt les vidéos et appelle l'« avancement » de chaque étape
 ├── etapes/
-│   ├── 1_flair/             détection et tracking des animaux
+│   ├── commun.py            outils communs à main.py et aux étapes (journaux, commandes sbatch, consignes)
+│   ├── 1_flair/             détection et tracking des animaux (avancement_flair.py : où en est la vidéo)
 │   │   └── stat/            les tableaux (recap_videos.py) et les graphiques (viz.py)
-│   ├── 2_frame_selection/   seuils absolus, recadrage, score
+│   ├── 2_frame_selection/   seuils absolus, recadrage, score (avancement_selection.py)
 │   ├── 3_sift/              points-clés dans une piste
-│   └── 4_matching/          comparer les pistes
+│   └── 4_matching/          comparer les pistes (avancement_sift_et_matching.py : étapes 3 et 4)
 ├── config/chemins.py        l'emplacement des données, trouvé à partir de l'endroit où est le dépôt
 ├── config/fichiers_csv.py   la lecture des fichiers CSV, commune à tous les programmes
+├── stat/                    les figures des tests de qualité, une par mesure (voir stat/README.md)
 ├── outils/                  deux programmes à part, à lancer à la main
 └── tests/                   les vérifications du code
 ```

@@ -6,3 +6,8 @@ divers/
 checkpoints/
 venv_flair/
 venv_sift/
+# sorties des scripts de stat/ quand le dépôt sert lui-même de dossier de travail
+stat/*/*/*.png
+stat/*/*/*.pdf
+stat/*/*/*.csv
+stat/*/*/README.md
