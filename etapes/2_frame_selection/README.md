@@ -150,6 +150,7 @@ Les arguments de chaque fonction sont décrits dans le code.
 | Fichier | Rôle |
 |---|---|
 | `lancer_selection.sh` | enchaîne le tout |
+| `avancement_selection.py` | dit à `main.py` si la sélection est à lancer, en cours ou faite |
 | `seuils_absolus_masques.py` | écarter les mauvais masques |
 | `recadrages_orientes.py` | recadrer l'animal |
 | `mesures_zone.py` | les mesures |

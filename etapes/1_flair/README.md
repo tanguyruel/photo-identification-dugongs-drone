@@ -108,6 +108,7 @@ Les arguments de chaque fonction sont décrits dans le code.
 | Programme | Rôle |
 |---|---|
 | `segmenter_la_video.py` | le notebook FLAIR, étapes 1 et 2 |
+| `avancement_flair.py` | dit à `main.py` où en est la vidéo (étape 1 à lancer, choix des pistes, verdict) et la prochaine action |
 | `lancer_segmentation_etape1.sh`, `lancer_segmentation_etape2.sh` | lancent les deux étapes, avec un journal |
 | `creer_annotation.py` | fabrique le carnet où l'on clique l'animal |
 | `sam_annotator.py`, `label.py` | suivent un animal à partir des clics (repris de [SAMannot](https://github.com/gergelydinya/SAMannot), MIT) |

@@ -108,6 +108,7 @@ Les réglages SIFT sont ceux de l'[étape 3](../3_sift) (100 points, 7 px). Il n
 | `tableau_candidates.mettre_le_top_en_forme` | ces paires et les identités | le tableau à lire |
 | `planches_paires.empiler_les_paires` | des paires d'images | les paires dessinées, les unes sous les autres |
 | `planches_paires.dessiner_la_paire_la_plus_forte` | des groupes de paires du top 5 | une image avec la plus forte de chaque groupe, pour le README |
+| `avancement_sift_et_matching.avancement_sift_et_matching` | le score de la vidéo et les lancements déjà faits | où en sont SIFT et le matching (étapes 3 et 4), pour `main.py` |
 
 Les arguments de chaque fonction sont décrits dans le code.
 
