@@ -240,7 +240,7 @@ def dessiner(cas, animal):
     Returns:
         Figure: la figure, prête pour article().
     """
-    fig, axes = plt.subplots(len(cas), 1, figsize=(13, 2.0 * len(cas)))
+    fig, axes = plt.subplots(len(cas), 1, figsize=(13, 2.6 * len(cas)), gridspec_kw={"hspace": 1.2})
     hasard = np.random.default_rng(1)
     for ax, nom in zip(axes, cas):
         effectifs = {}
@@ -261,8 +261,9 @@ def dessiner(cas, animal):
             ax.set_xticks(positions, [francais(f"{p:.{decimales}f}") for p in positions])
         if seuil:
             ax.axvline(seuil, color="black", linestyle="--", linewidth=1)
-            ax.text(seuil, 1.02, "seuil « oui » : " + ("%g" % seuil).replace(".", ","),
-                    transform=ax.get_xaxis_transform(), ha="center", va="bottom")
+            # dans le graphe, à gauche du trait : au-dessus, l'étiquette collait au nom d'axe du graphe précédent
+            ax.text(seuil, 0.97, "seuil « oui » : " + ("%g" % seuil).replace(".", ",") + " ",
+                    transform=ax.get_xaxis_transform(), ha="right", va="top")
         ax.set_ylabel("cas")
         ax.set_xlabel(nom)
     dugongs = len({animal[q] for q, s, _ in cas[next(iter(cas))] if s == "même"})
