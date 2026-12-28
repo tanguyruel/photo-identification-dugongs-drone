@@ -2,13 +2,19 @@
 Entrée : les masques de FLAIR et infos_masques.csv.
 Sortie : les masques gardés, la raison de chaque image écartée, les bilans.
 Usage  : python seuils_absolus_masques.py <nom> [...] --sortie DOSSIER
+
+REMPLACE seuils_absolus_masques.py
+Se lance dans .venv
+python3 etapes/2_frame_selection/masks_filtering.py 20251111_DJI_0507
+
+ENSUITE, lancer recadrages_orientes.py, mesure_zone.py et score_simple.py
 """
 import argparse, csv, datetime, hashlib, json, os, re, subprocess, sys
 
 import cv2
 import numpy as np
 
-ICI = os.path.dirname(os.path.abspath(__file__))
+#ICI = os.path.dirname(os.path.abspath(__file__))
 #sys.path.insert(0, ICI)
 from orienter_masques import analyser_forme, dessiner_seul, MARGE_DESSIN, SURFACE_MIN
 from forme_masques import contact_bord_pct, lire_pistes, pistes_petites, CONTACT_BORD_MAX_PCT, SEUIL_PETIT
@@ -25,37 +31,9 @@ COLONNES_RAISONS = {"plusieurs_morceaux": "ecartes_plusieurs_morceaux", "recouve
                     "iou_vide_premiere_image": "ecartes_premiere_image_de_la_piste",
                     "piste_jeune": "ecartes_piste_jeune", "passe": "passent"}
 
-'''def nom_complet(court):
-    """Retrouve l'identifiant <date>_<nom> d'une vidéo rangée.
-
-    Args:
-        court (str): identifiant, nom sans la date, ou fin du nom.
-
-    Returns:
-        str: l'identifiant ; arrêt s'il y a 0 ou plusieurs dossiers qui conviennent (donner alors l'identifiant complet).
-    """
-    sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-    import chemins
-    noms = {chemins.nom_depuis_dossier(d) for d in chemins.dossiers_flair()}
-    # <date>_<nom> exact, ou <nom> sans la date, ou la fin du nom
-    trouves = sorted(n for n in noms if n == court or n[9:] == court or n.endswith("_" + court))
-    if court in trouves:
-        return court
-    if len(trouves) != 1:
-        sys.exit(f"STOP : {len(trouves)} dossier(s) FLAIR pour « {court} » ({', '.join(trouves)}) : donner le nom "
-                 f"complet de la vidéo.")
-    return trouves[0]'''
 
 
-RACINE_VIDEOS = "/marbec-data/megafauna-deep/indonesia"   # si temps.json contient un chemin relatif
-
-
-def ident_de(flair):
-    """<date>_<nom> déduit du dossier <date>_<nom>_1_flair_output."""
-    return os.path.basename(os.path.normpath(flair)).removesuffix("_1_flair_output")
-
-
-"""def lire_infos(nom, racine_infos=None):
+def lire_infos(nom):
     '''Lit infos_masques.csv d'une vidéo ; le fabrique s'il manque.
 
     Args:
@@ -65,27 +43,7 @@ def ident_de(flair):
     Returns:
         dict: {(piste, image): dict(temps_s, morceaux, recouvrement_pct, iou, reflets_pct, nettete, longueur)}.
     '''
-    if racine_infos:
-        chemin = os.path.join(racine_infos, f"{nom}_infos_masques.csv")
-    else:
-        sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-        import chemins
-        complet = nom_complet(nom)
-        chemin = chemins.fichier(chemins.fichier(chemins.flair(complet), "infos_masques"), "infos_masques.csv")
-        if not os.path.exists(chemin):
-            subprocess.run([sys.executable, os.path.join(ICI, "..", "1_flair", "stat", "infos_masques.py"), complet],
-                           check=True)
-    nb = lambda x: None if x == "" else float(x)
-    with open(chemin, newline="", encoding="utf-8") as f:
-        return {(int(r["numero_animal_suivi"]), int(r["numero_image"])): dict(
-                    temps_s=nb(r["temps_dans_la_video_s"]), morceaux=r["masque_nombre_de_morceaux"],
-                    recouvrement_pct=nb(r["masque_dans_autres_masques_%"]) or 0.0,
-                    iou=nb(r["masque_iou_avec_image_precedente"]), reflets_pct=nb(r["masque-bord_reflets_%"]),
-                    nettete=nb(r["masque-bord_nettete_laplacien"]), longueur=nb(r["masque_longueur_px"]))
-                for r in csv.DictReader(f)}"""
-def lire_infos(flair):
-    i = ident_de(flair)
-    chemin = os.path.join(flair, f"{i}_infos_masques", f"{i}_infos_masques.csv")
+    chemin = os.path.join(OUTPUT, nom, "infos_masques", "infos_masques.csv")
     if not os.path.exists(chemin):
         sys.exit(f"STOP : {chemin} introuvable (lancer infos_masques.py d'abord).")
     nb = lambda x: None if x == "" else float(x)
@@ -118,7 +76,8 @@ def mesurer_masque(polygones, taille_image):
     return dict(sens="oui" if forme["fiable"] else "non", contact=contact_bord_pct(masque, origine, taille_image))
 
 
-"""def lire_taille_image(nom, racine_infos=None):
+
+def lire_taille_image(nom):
     '''Donne la taille des images de FLAIR d'une vidéo (commande ffmpeg « scale=1920:-2 »).
 
     Args:
@@ -128,27 +87,16 @@ def mesurer_masque(polygones, taille_image):
     Returns:
         tuple: (1920, hauteur) ; arrêt si la vidéo est introuvable ou illisible.
     '''
-    if racine_infos:
-        return 1920, 1080
-    sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-    import chemins
-    video = chemins.video_d_origine(nom_complet(nom))
-    cap = cv2.VideoCapture(video)
-    largeur, hauteur = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
-    cap.release()
-    if not largeur or not hauteur:
-        sys.exit(f"STOP : {nom} : vidéo d'origine introuvable ou illisible : {video}")
-    return 1920, 2 * round(hauteur * 960 / largeur)"""
-def lire_taille_image(flair):
-    i = ident_de(flair)
-    with open(os.path.join(flair, f"{i}_temps.json"), encoding="utf-8") as f:
-        video = os.path.join(RACINE_VIDEOS, json.load(f)["video"])   # inchangé si le chemin est absolu
+    temps = os.path.join(OUTPUT, nom, f"{nom}_1_flair_output", f"{nom}_temps.json")
+    with open(temps, encoding="utf-8") as f:
+        video = json.load(f).get("video", "")   # RACINE_VIDEOS
     cap = cv2.VideoCapture(video)
     largeur, hauteur = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
     cap.release()
     if not largeur or not hauteur:
         sys.exit(f"STOP : vidéo d'origine introuvable ou illisible : {video}")
     return 1920, 2 * round(hauteur * 960 / largeur)
+
 
 
 def dossier_des_masques(nom, racine_infos=None):
@@ -161,51 +109,30 @@ def dossier_des_masques(nom, racine_infos=None):
     Returns:
         str: dossier des fichiers frame_<n>.npy.
     """
-    """if racine_infos:
-        return os.path.join(racine_infos, f"{nom}_masques")
-    sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-    import chemins
-    complet = nom_complet(nom)
-    return chemins.fichier(chemins.flair(complet), "masques_gardes")"""
-    i = ident_de(flair)
-    return os.path.join(flair, f"{i}_masques_gardes")
+    return os.path.join(OUTPUT, nom, f"{nom}_1_flair_output", f"{nom}_masques_gardes")
 
 
-"""def lire_formes(nom, infos, racine_infos=None):
+
+def lire_formes(nom, infos):
     '''Mesure la forme de chaque masque d'un seul morceau et peu recouvert.
 
     Args:
         nom (str): nom de la vidéo.
         infos (dict): sortie de lire_infos.
-        racine_infos (str | None): dossier de <vidéo>_masques/frame_<n>.npy (tests) ; None = masques élagués de FLAIR.
 
     Returns:
         dict: {(piste, image): sortie de mesurer_masque ; None aussi si le masque est absent du fichier}.
     '''
-    sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-    import chemins
-    dossier = dossier_des_masques(nom, racine_infos)
-    taille = lire_taille_image(nom, racine_infos)
-    formes, lu, polygones = {}, None, {}
-    for p, n in sorted(infos, key=lambda c: (c[1], c[0])):          # image par image : chaque fichier lu une fois
-        i = infos[(p, n)]
-        if i["morceaux"] != "1" or i["recouvrement_pct"] > RECOUVREMENT_MAX:
-            continue
-        if n != lu:
-            lu, polygones = n, np.load(chemins.fichier(dossier, f"frame_{n}.npy"), allow_pickle=True).item()
-        formes[(p, n)] = mesurer_masque(polygones[p], taille) if polygones.get(p) else None
-    return formes"""
-def lire_formes(flair, infos):
-    i = ident_de(flair)
-    dossier = dossier_des_masques(flair)
-    taille = lire_taille_image(flair)
+    # i = ident_de(flair)
+    dossier = dossier_des_masques(nom)
+    taille = lire_taille_image(nom)
     formes, lu, polygones = {}, None, {}
     for p, n in sorted(infos, key=lambda c: (c[1], c[0])):
         inf = infos[(p, n)]
         if inf["morceaux"] != "1" or inf["recouvrement_pct"] > RECOUVREMENT_MAX:
             continue
         if n != lu:
-            lu, polygones = n, np.load(os.path.join(dossier, f"{i}_frame_{n}.npy"), allow_pickle=True).item()
+            lu, polygones = n, np.load(os.path.join(dossier, f"{nom}_frame_{n}.npy"), allow_pickle=True).item()
         formes[(p, n)] = mesurer_masque(polygones[p], taille) if polygones.get(p) else None
     return formes
 
@@ -271,6 +198,7 @@ def trier(video, formes, infos, iou_min=IOU_MIN, petits=()):
     return out
 
 
+
 def compter(masques, cles):
     """Compte les masques par groupe : départ, écartés par chaque seuil, gardés.
 
@@ -306,6 +234,7 @@ def compter(masques, cles):
     return sorted(rows, key=lambda r: (ordre[r["video"]], r.get("piste", 0)))   # puis pistes, sans mélanger les vidéos
 
 
+
 def ecrire(fichier, rows, colonnes=None):
     """Écrit des lignes dans un CSV, décimaux à 4 chiffres.
 
@@ -325,74 +254,80 @@ def ecrire(fichier, rows, colonnes=None):
             w.writerow({k: ("" if x is None else round(x, 4) if isinstance(x, float) else x) for k, x in r.items()})
 
  
-            
-def principal(argv=None):
-    """Applique les seuils absolus et écrit masques_apres_seuils_absolus.csv et les comptes dans un dossier neuf.
-
-    Args:
-        argv (list[str] | None): options (voir --help) ; None = ligne de commande.
-
-    Returns:
-        list[dict]: les masques, avec leur raison.
-    """
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("videos", nargs="+", help="noms (ou <date>_<nom>) des vidéos validées (dossiers FLAIR)")
-    ap.add_argument("--sortie", required=True, help="dossier à créer (jamais écrasé)")
-    ap.add_argument("--iou-min", type=float, default=IOU_MIN,
-                    help=f"IoU minimal avec l'image d'avant (défaut {IOU_MIN} ; strictement en dessous = écarté)")
-    ap.add_argument("flairs", nargs="+", help="dossiers <date>_<nom>_1_flair_output")
-    """ap.add_argument("--racine-infos",
-                    help="(tests) dossier contenant <vidéo>_infos_masques.csv et <vidéo>_masques/ à la place des "
-                    "dossiers FLAIR")"""
-    a = ap.parse_args(argv)
-    if os.path.exists(a.sortie):
-        sys.exit(f"STOP : {a.sortie} existe déjà (rien n'est écrasé).")
-    sys.path.insert(0, os.path.join(ICI, "..", "..", "config"))
-    import chemins
-    masques = []
-    for flair in a.flairs:
-        v = ident_de(flair)
-        infos = lire_infos(flair)
-        petits = pistes_petites(lire_pistes(dossier_des_masques(flair)))
-        masques += trier(v, lire_formes(flair, infos), infos, a.iou_min, petits) 
-    """for v in a.videos:
-        v = v if a.racine_infos else nom_complet(v)                 # la clé de la vidéo : <date>_<nom>
-        infos = lire_infos(v, a.racine_infos)
-        petits = pistes_petites(lire_pistes(dossier_des_masques(v, a.racine_infos)))
-        masques += trier(v, lire_formes(v, infos, a.racine_infos), infos, a.iou_min, petits)"""
-    par_video, par_piste = compter(masques, ["video"]), compter(masques, ["video", "piste"])
-    os.makedirs(a.sortie)
-    cols_passent = ["video", "piste", "image", "temps_s", "sens_fiable", "contact_bord_pct",
-        "reflets_pct", "nettete_laplacien", "iou_avec_image_precedente", "longueur_px"]
-    ecrire(os.path.join(a.sortie, "masques_apres_seuils_absolus.csv"), [m for m in masques if m["raison"] == "passe"],
-           cols_passent)
-    ecrire(os.path.join(a.sortie, "tous_les_masques_avec_raison.csv"), masques,
-           cols_passent[:4] + ["raison", "masque_d_avant"] + cols_passent[4:])
-    ecrire(os.path.join(a.sortie, "bilan_par_video.csv"), par_video)
-    ecrire(os.path.join(a.sortie, "bilan_par_piste.csv"), par_piste)
-    json.dump({"version": 6,
-               "regle": "seuils absolus un morceau, recouvrement <= 5 %, sens de la tete fiable, "
-                   "animal non coupe par le bord (> 2 % du contour), tout sur le masque entier en 1920, IoU avec l'image d'avant >= iou_min, "
-                   "premiere image de la piste retiree, piste petite ecartee (longueur mediane < seuil_petit fois celle de la plus grande piste de la video)",
-               "ordre_du_decompte": ECHECS, "iou_min": a.iou_min, "seuil_petit": SEUIL_PETIT,
-               "pistes_jeunes": [f"{b['video']} piste {b['piste']}" for b in par_piste if b["piste_jeune"] == "oui"],
-               "date": datetime.datetime.now().isoformat(timespec="seconds"), "videos": a.flairs,
-               "empreintes": {f: hashlib.sha256(open(os.path.join(ICI, f), "rb").read()).hexdigest()[:16]
-                   for f in ("seuils_absolus_masques.py", "orienter_masques.py", "forme_masques.py") if os.path.exists(os.path.join(ICI, f))}},
-              open(os.path.join(a.sortie, "provenance.json"), "w"), indent=2, ensure_ascii=False)
-    print(f"IoU minimal : {a.iou_min} ; petit sous {SEUIL_PETIT} fois la plus grande piste ; "
-        f"ordre : plusieurs morceaux -> recouvert -> sens de la tête -> bord -> "
-          f"IoU -> 1re image -> piste jeune")
-    for b in par_video:
-        print(f"  {b['video']} : {b['depart']} au départ -> {b['ecartes_plusieurs_morceaux']} plusieurs morceaux, "
-              f"{b['ecartes_recouverts']} recouverts, {b['ecartes_sens_non_fiable']} sens non fiable, "
-              f"{b['ecartes_coupes_par_le_bord']} coupés par le bord, "
-              f"{b['ecartes_iou_sous_le_seuil']} IoU sous le seuil, {b['ecartes_premiere_image_de_la_piste']} 1re image, "
-                  f"{b['ecartes_piste_jeune']} piste jeune -> {b['passent']} passent ({100 * b['part_passee']:.0f} %)")
-    print(f"total : {sum(b['depart'] for b in par_video)} au départ -> {sum(b['passent'] for b in par_video)} passent "
-          f"; écrit : {a.sortie}")
-    return masques
 
 
-if __name__ == "__main__":
-    principal()
+
+# ================
+# Frame_Selection
+# ================
+
+
+ROOT = "/marbec-data/megafauna-deep/indonesia"
+DATA = os.path.join(ROOT, "Data/MAN") # A renommer en DATA un de ces jours
+OUTPUT = os.path.join(ROOT, "photoID/SANGIHE") # A modifier pour être généralisable
+
+# def principal(argv=None):
+
+ap = argparse.ArgumentParser(description= "Frame Selection")
+ap.add_argument("videos", help="noms (ou <date>_<nom>) des vidéos validées (dossiers FLAIR)") # mettre au singulier nargs="+"
+#ap.add_argument("--sortie", required=True, help="dossier à créer (jamais écrasé)")
+#ap.add_argument("flairs", nargs="+", help="dossiers <date>_<nom>_1_flair_output")
+ap.add_argument("--iou-min", type=float, default=IOU_MIN,
+                help=f"IoU minimal avec l'image d'avant (défaut {IOU_MIN} ; strictement en dessous = écarté)")
+a = ap.parse_args()
+
+#if a.videos: VIDEO = os.path.abspath(os.path.expanduser(a.videos))
+VIDEO = a.videos
+OUTPUT_DIR = os.path.join(OUTPUT, VIDEO, f"{VIDEO}_2_frame_selection")
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+os.chdir(OUTPUT_DIR)
+print("dossier de travail :", os.getcwd())
+
+#if os.path.exists(OUTPUT_DIR): # a.sortie
+#    sys.exit(f"STOP : {OUTPUT_DIR} existe déjà (rien n'est écrasé).") # a.sortie
+
+#masques = []
+# for v in a.videos:
+infos = lire_infos(VIDEO) # , a.racine_infos
+petits = pistes_petites(lire_pistes(dossier_des_masques(VIDEO))) # , a.racine_infos
+#masques += trier(VIDEO, lire_formes(VIDEO, infos), infos, a.iou_min, petits) # , a.racine_infos
+masques = trier(VIDEO, lire_formes(VIDEO, infos), infos, a.iou_min, petits)
+par_video, par_piste = compter(masques, ["video"]), compter(masques, ["video", "piste"])
+# os.makedirs(a.sortie)
+cols_passent = ["video", "piste", "image", "temps_s", "sens_fiable", "contact_bord_pct",
+    "reflets_pct", "nettete_laplacien", "iou_avec_image_precedente", "longueur_px"]
+ecrire(os.path.join(OUTPUT_DIR, "masques_apres_seuils_absolus.csv"), [m for m in masques if m["raison"] == "passe"],
+       cols_passent) # a.sortie
+ecrire(os.path.join(OUTPUT_DIR, "tous_les_masques_avec_raison.csv"), masques,
+       cols_passent[:4] + ["raison", "masque_d_avant"] + cols_passent[4:]) # a.sortie
+ecrire(os.path.join(OUTPUT_DIR, "bilan_par_video.csv"), par_video) # a.sortie
+ecrire(os.path.join(OUTPUT_DIR, "bilan_par_piste.csv"), par_piste) # a.sortie
+json.dump({"version": 6,
+           "regle": "seuils absolus un morceau, recouvrement <= 5 %, sens de la tete fiable, "
+               "animal non coupe par le bord (> 2 % du contour), tout sur le masque entier en 1920, IoU avec l'image d'avant >= iou_min, "
+               "premiere image de la piste retiree, piste petite ecartee (longueur mediane < seuil_petit fois celle de la plus grande piste de la video)",
+           "ordre_du_decompte": ECHECS, "iou_min": a.iou_min, "seuil_petit": SEUIL_PETIT,
+           "pistes_jeunes": [f"{b['video']} piste {b['piste']}" for b in par_piste if b["piste_jeune"] == "oui"],
+           "date": datetime.datetime.now().isoformat(timespec="seconds"), "videos": VIDEO, #a.flairs,
+           #"empreintes": {f: hashlib.sha256(open(os.path.join(ICI, f), "rb").read()).hexdigest()[:16]
+            #   for f in ("seuils_absolus_masques.py", "orienter_masques.py", "forme_masques.py") if os.path.exists(os.path.join(ICI, f))}
+          },
+          open(os.path.join(OUTPUT_DIR, "provenance.json"), "w"), indent=2, ensure_ascii=False) # a.sortie 
+print(f"IoU minimal : {a.iou_min} ; petit sous {SEUIL_PETIT} fois la plus grande piste ; "
+    f"ordre : plusieurs morceaux -> recouvert -> sens de la tête -> bord -> "
+      f"IoU -> 1re image -> piste jeune")
+for b in par_video:
+    print(f"  {b['video']} : {b['depart']} au départ -> {b['ecartes_plusieurs_morceaux']} plusieurs morceaux, "
+          f"{b['ecartes_recouverts']} recouverts, {b['ecartes_sens_non_fiable']} sens non fiable, "
+          f"{b['ecartes_coupes_par_le_bord']} coupés par le bord, "
+          f"{b['ecartes_iou_sous_le_seuil']} IoU sous le seuil, {b['ecartes_premiere_image_de_la_piste']} 1re image, "
+              f"{b['ecartes_piste_jeune']} piste jeune -> {b['passent']} passent ({100 * b['part_passee']:.0f} %)")
+print(f"total : {sum(b['depart'] for b in par_video)} au départ -> {sum(b['passent'] for b in par_video)} passent "
+      f"; écrit : {OUTPUT_DIR}") # a.sortie
+# return masques
+
+# permet de lancer la fonction principale() si on appelle directement le script dans un terminal 
+# mais permet aussi d'iporter les autres fonctions du script comme un module dans un autre scripr
+"""if __name__ == "__main__":
+    principal()"""
