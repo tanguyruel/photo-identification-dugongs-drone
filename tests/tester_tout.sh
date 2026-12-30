@@ -12,6 +12,8 @@ lancer() {   # lance un test ; $1 = fichier, $2 = option éventuelle (--test pou
 for t in $(find . -name 'test_*.py' -not -path './venv*' -not -path './.git/*' | sed 's|^\./||' | sort); do lancer "$t"; done
 lancer config/chemins.py --test                              # autotests intégrés aux programmes
 lancer etapes/4_matching/tableau_candidates.py --test
+lancer etapes/3_sift/boite_cicatrice_sift.py --autotest
+lancer etapes/3_sift/sift_avec_boites.py --autotest        # étapes 3 et 4 avec une boîte, sur images inventées
 # les programmes FLAIR demandent un GPU et aucun test ne les importe : au moins, tout .py doit se compiler
 if "$PY" -B -c 'import os
 for d, sous, fichiers in os.walk("."):
