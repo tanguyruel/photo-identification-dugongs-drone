@@ -1,7 +1,8 @@
 """Rôle   : dessine les paires du matching, pour les juger à l'œil.
 Entrée : le dossier d'un lancement du matching (apparier_entre_pistes/ et top5_interpistes/).
 Sortie : planches_intra/<piste>.jpg (les 20 paires dans la piste) et planches_inter/<piste>.jpg (le top 5 entre pistes).
-Usage  : python planches_paires.py <dossier du lancement> [--echelle 1.0] [--exemple IMAGE.jpg] [--candidates IMAGE.jpg]
+         Avec --oui-doute : un PDF, la paire d'images la plus forte de chaque couple de pistes à vérifier.
+Usage  : python planches_paires.py <dossier du lancement> [--echelle 1.0] [--exemple IMAGE.jpg] [--candidates IMAGE.jpg] [--oui-doute FICHIER.pdf]
 """
 import argparse, json, os, sys, unicodedata
 import numpy as np
@@ -17,6 +18,9 @@ import fonctions_sift as ST
 from fichiers_csv import lire_csv
 import points_cles_dans_la_piste as SA
 from apparier_entre_pistes import nom_lisible_de_la_piste
+from tableau_candidates import animal_de_chaque_piste, lire_identites
+from tableau_pistes import lire_les_deux_tableaux
+from regle_meme_individu import est_identifie, repondre
 
 
 def empiler_les_paires(images, lignes, echelle, fond=0):
@@ -39,9 +43,12 @@ def empiler_les_paires(images, lignes, echelle, fond=0):
                 ST.PTS[g], ST.DES[g], ST.LONG[g] = ST.extraire_les_points_cles(images[g]["fichier"], images[g]["masque"])
         figure, inliers, _ = SA.dessiner_une_paire(images, i, j, echelle, app, fond)
         ecarts += inliers != attendu
-        bandeau = np.full((30, figure.shape[1], 3), 90, np.uint8)
         # OpenCV ne sait pas écrire les accents
         texte = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
+        # le dessin est élargi quand il est plus étroit que son titre : les noms de pistes restent entiers
+        manque = cv2.getTextSize(texte, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 1)[0][0] + 16 - figure.shape[1]
+        figure = cv2.copyMakeBorder(figure, 0, 0, 0, max(0, manque), cv2.BORDER_CONSTANT, value=(fond,) * 3)
+        bandeau = np.full((30, figure.shape[1], 3), 90, np.uint8)
         cv2.putText(bandeau, texte, (8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 1, cv2.LINE_AA)
         figures.append(np.vstack([bandeau, figure]))
     largeur = max(f.shape[1] for f in figures)
@@ -98,6 +105,90 @@ def dessiner_la_paire_la_plus_forte(images, indice, groupes, chemin):
                                                        value=(255, 255, 255)) for v in vues]))
 
 
+def lister_les_couples_a_verifier(noms, top, moyenne, animaux):
+    """Garde les couples de pistes à juger à l'œil : réponse « oui » ou « doute » et identité non connue.
+
+    Args:
+        noms (list[str]): les pistes, "<vidéo> p<numéro>".
+        top, moyenne (np.ndarray): les tableaux de tableau_pistes.
+        animaux (dict): {piste: animal} ; regle_meme_individu.est_identifie dit lesquels comptent.
+
+    Returns:
+        list[tuple]: (réponse, a, b), les « oui » d'abord, puis par meilleure paire et par moyenne décroissantes.
+        Seuls les couples de deux vidéos différentes dont au moins une piste n'est pas identifiée sont gardés.
+    """
+    video = [n.rsplit(" p", 1)[0] for n in noms]
+    couples = []
+    for a in range(len(noms)):
+        for b in range(a + 1, len(noms)):
+            connus = all(est_identifie(animaux.get(noms[k], "inconnu")) for k in (a, b))
+            if video[a] == video[b] or connus or np.isnan(top[a, b]):
+                continue
+            reponse = repondre(top[a, b], moyenne[a, b])
+            if reponse != "non":
+                couples.append((reponse, a, b))
+    return sorted(couples, key=lambda c: (c[0] != "oui", -top[c[1], c[2]], -moyenne[c[1], c[2]]))
+
+
+def dessiner_les_couples_a_verifier(images, indice, appariement, identites, chemin, echelle, par_page=3):
+    """Écrit un PDF : pour chaque couple à vérifier, sa paire d'images qui a le plus d'inliers.
+
+    Args:
+        images (list[dict]): toutes les images.
+        indice (dict): {(piste, numéro d'image): indice}.
+        appariement (str): le dossier apparier_entre_pistes/ (lancement fait avec TOUTES_LES_IMAGES=1).
+        identites (str): le CSV des identités du lancement.
+        chemin (str): le PDF à écrire.
+        echelle (float): l'agrandissement des images.
+        par_page (int): le nombre de couples par page.
+
+    Returns:
+        None. Le programme s'arrête s'il n'y a aucun couple, ou si les images ont changé depuis le calcul.
+    """
+    noms, top, moyenne = lire_les_deux_tableaux(appariement)
+    animaux = animal_de_chaque_piste(lire_identites(identites))
+    couples = lister_les_couples_a_verifier(noms, top, moyenne, animaux)
+    if not couples:
+        sys.exit("STOP : aucun couple « oui » ou « doute » sans identité : pas de PDF")
+    image_de = {int(l["indice_global"]): (noms.index(l["piste"]), indice[(l["piste"], int(l["image"]))])
+                for l in lire_csv(os.path.join(appariement, "frames_par_piste.csv"))}
+    z = np.load(os.path.join(appariement, "paires_interpistes.npz"))
+    I, J = z["indice_i"], z["indice_j"]
+    inliers = np.maximum(z["inliers_i_vers_j"], z["inliers_j_vers_i"])
+    # couple de pistes de chaque paire d'images ; on ne garde que les paires des couples à dessiner
+    piste = np.full(max(image_de) + 1, -1, np.int32)
+    piste[list(image_de)] = [p for p, _ in image_de.values()]
+    u, v = piste[I], piste[J]
+    code = np.minimum(u, v) * len(noms) + np.maximum(u, v)
+    gardees = np.flatnonzero(np.isin(code, [a * len(noms) + b for _, a, b in couples]))
+    code = code[gardees]
+
+    dire = lambda k: noms[k] if animaux.get(noms[k], "inconnu") == "inconnu" else "%s (%s)" % (noms[k], animaux[noms[k]])
+    planches = []
+    for rang, (reponse, a, b) in enumerate(couples, 1):
+        siennes = gardees[code == a * len(noms) + b]
+        k = siennes[np.argmax(inliers[siennes])]
+        titre = "%d/%d %s | %d inliers, moyenne %.2f | %s contre %s" % (
+            rang, len(couples), reponse.upper(), top[a, b], moyenne[a, b], dire(a), dire(b))
+        planche, ecarts = empiler_les_paires(images, [(titre, image_de[int(I[k])][1], image_de[int(J[k])][1],
+                                                       int(inliers[k]))], echelle, fond=255)
+        if ecarts:
+            sys.exit("STOP : les images ont changé depuis le calcul, pas de PDF")
+        planches.append(Image.fromarray(planche[:, :, ::-1].copy()))
+    pages = []
+    for debut in range(0, len(planches), par_page):
+        groupe = planches[debut:debut + par_page]
+        page = Image.new("RGB", (max(p.width for p in groupe), sum(p.height for p in groupe)), (255, 255, 255))
+        y = 0
+        for p in groupe:
+            page.paste(p, (0, y))
+            y += p.height
+        pages.append(page)
+    pages[0].save(chemin, "PDF", save_all=True, append_images=pages[1:])
+    print("écrit : %s (%d couples, dont %d « oui », %d pages)"
+          % (chemin, len(couples), sum(c[0] == "oui" for c in couples), len(pages)), flush=True)
+
+
 def dessiner_les_planches(argv=None):
     """Dessine les deux séries de planches d'un lancement du matching, sans rien écraser.
 
@@ -112,10 +203,11 @@ def dessiner_les_planches(argv=None):
     ap.add_argument("--echelle", type=float, default=1.0, help="agrandissement des images (défaut 1)")
     ap.add_argument("--exemple", help="écrit seulement cette image d'exemple (meilleures paires d'un même animal)")
     ap.add_argument("--candidates", help="écrit seulement l'image des paires les plus fortes entre pistes sans identité")
+    ap.add_argument("--oui-doute", help="écrit seulement le PDF des couples « oui » ou « doute » sans identité connue")
     a = ap.parse_args(argv)
     appariement = os.path.join(a.lancement, "apparier_entre_pistes")
     dossiers = {"intra": os.path.join(a.lancement, "planches_intra"), "inter": os.path.join(a.lancement, "planches_inter")}
-    image_seule = a.exemple or a.candidates
+    image_seule = a.exemple or a.candidates or a.oui_doute
     for d in [image_seule] if image_seule else dossiers.values():
         if os.path.exists(d):
             sys.exit("REFUS : %s existe déjà (jamais écrasé)" % d)
@@ -129,6 +221,8 @@ def dessiner_les_planches(argv=None):
         images += SA.rassembler_les_images(argparse.Namespace(scores_csv=sc, recadrages_dossier=rd))[0]
     indice = {(nom_lisible_de_la_piste(im), im["image"]): g for g, im in enumerate(images)}
 
+    if a.oui_doute:
+        return dessiner_les_couples_a_verifier(images, indice, appariement, par["identites"], a.oui_doute, a.echelle)
     top5 = lire_csv(os.path.join(a.lancement, "top5_interpistes", "top5_interpistes_par_piste.csv"))
     if a.exemple:
         return dessiner_la_paire_la_plus_forte(images, indice, [(titre, [l for l in top5 if l["categorie"] == categorie]) for titre, categorie in

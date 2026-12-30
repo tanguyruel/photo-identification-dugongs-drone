@@ -8,12 +8,14 @@ import argparse, json, os, sys, tempfile
 
 import numpy as np
 from openpyxl import Workbook, load_workbook
-from openpyxl.formatting.rule import ColorScaleRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from tableau_candidates import animal_de_chaque_piste, lire_csv, lire_identites   # règle aussi les chemins d'import
 import chemins
+from regle_meme_individu import NON, OUI, est_identifie, repondre
+
+VERT, JAUNE = "BFE3C6", "FFE59A"
 
 
 def lire_les_paires_internes(dossier, noms):
@@ -89,7 +91,7 @@ def lire_les_deux_tableaux(dossier):
 
 
 def ecrire_le_classeur(chemin, noms, top, moyenne, animaux):
-    """Écrit les deux tableaux dans un classeur, avec un dégradé de couleur.
+    """Écrit les deux tableaux dans un classeur ; les cases au-dessus des seuils sont colorées.
 
     Args:
         chemin (str): le classeur à écrire.
@@ -104,25 +106,28 @@ def ecrire_le_classeur(chemin, noms, top, moyenne, animaux):
     etiquettes = [n if animaux.get(n, "inconnu") == "inconnu" else "%s · %s" % (n, animaux[n]) for n in noms]
     classeur = Workbook()
     classeur.remove(classeur.active)
-    # couleur : top, du blanc à 4 inliers (bruit) au plus foncé à 20 et plus ; moyenne, du minimum au maximum
-    # la diagonale (une piste avec elle-même) est en gris et ne compte pas dans le dégradé
-    autres = moyenne[~np.eye(len(noms), dtype=bool)]
-    for titre, tableau, format_, echelle, coin in (
-            ("top", top, "0", dict(start_type="num", start_value=4, end_type="num", end_value=20),
-             "Plus grand nombre d'inliers d'une paire d'images entre les deux pistes. "
-             "Case grise : la piste avec elle-même, maximum des images à 5 s ou plus."),
-            ("moyenne", moyenne, "0.00", dict(start_type="num", start_value=float(np.nanmin(autres)),
-                                             end_type="num", end_value=float(np.nanmax(autres))),
-             "Nombre moyen d'inliers des paires d'images entre les deux pistes. "
-             "Case grise : la piste avec elle-même, moyenne des images à 5 s ou plus.")):
+    # couleur d'une case : vert si la valeur atteint le seuil du « oui », jaune si elle dépasse celui du « non »
+    # la diagonale (une piste avec elle-même) est en gris
+    for k_seuil, (titre, tableau, format_, mesure) in enumerate((
+            ("top", top, "0", "Plus grand nombre d'inliers d'une paire d'images entre les deux pistes."),
+            ("moyenne", moyenne, "0.00", "Nombre moyen d'inliers des paires d'images entre les deux pistes."))):
+        oui, non = OUI[k_seuil], NON[k_seuil]
+        coin = ("%s Vert : %s ou plus (seuil du « oui »). Jaune : plus de %s (au-dessus du seuil du « non »). "
+                "Case grise : la piste avec elle-même, %s des images à 5 s ou plus."
+                % (mesure, str(oui).replace(".", ","), str(non).replace(".", ","), ("maximum", "moyenne")[k_seuil]))
         feuille = classeur.create_sheet(titre)
         feuille.append([coin] + etiquettes)
         for etiquette, valeurs in zip(etiquettes, tableau):
             feuille.append([etiquette] + [None if np.isnan(x) else float(x) for x in valeurs])
         fin = get_column_letter(len(noms) + 1)
-        for ligne in feuille["B2:%s%d" % (fin, len(noms) + 1)]:
-            for case in ligne:
+        for i, ligne in enumerate(feuille["B2:%s%d" % (fin, len(noms) + 1)]):
+            for j, case in enumerate(ligne):
                 case.number_format = format_
+                x = tableau[i, j]
+                if i == j:
+                    case.fill, case.font = PatternFill("solid", fgColor="BFBFBF"), Font(bold=True)
+                elif x >= oui or x > non:                       # une case vide (nan) reste blanche
+                    case.fill = PatternFill("solid", fgColor=VERT if x >= oui else JAUNE)
         for case in feuille[1][1:]:
             case.alignment = Alignment(text_rotation=90, vertical="bottom")
             feuille.column_dimensions[case.column_letter].width = 4.5
@@ -131,17 +136,6 @@ def ecrire_le_classeur(chemin, noms, top, moyenne, animaux):
         feuille.column_dimensions["A"].width = 46
         feuille.row_dimensions[1].height = 260
         feuille.freeze_panes = "B2"
-        hors_diagonale = []
-        for k in range(len(noms)):
-            diagonale = feuille.cell(k + 2, k + 2)
-            diagonale.number_format, diagonale.font = format_, Font(bold=True)
-            diagonale.fill = PatternFill("solid", fgColor="BFBFBF")
-            if k:
-                hors_diagonale.append("B%d:%s%d" % (k + 2, get_column_letter(k + 1), k + 2))
-            if k + 1 < len(noms):
-                hors_diagonale.append("%s%d:%s%d" % (get_column_letter(k + 3), k + 2, fin, k + 2))
-        feuille.conditional_formatting.add(" ".join(hors_diagonale),
-                                           ColorScaleRule(start_color="FFFFFF", end_color="E8743B", **echelle))
     classeur.save(chemin)
 
 
@@ -178,6 +172,11 @@ def verifier_sur_de_fausses_donnees():
         ecrire_le_classeur(sortie, lus, top, moyenne, {"a p1": "dugong9"})
         feuille = load_workbook(sortie)["top"]
         assert feuille["A2"].value == "a p1 · dugong9" and feuille["C2"].value == 9 and feuille["B2"].value == 31
+        couleur = lambda case: load_workbook(sortie)["top"][case].fill.fgColor.rgb[2:]
+        assert [couleur(c) for c in ("B2", "C2", "D2")] == ["BFBFBF", JAUNE, "000000"]     # diagonale, 9, 3
+        assert [repondre(t, m) for t, m in ((12, 0.94), (10, 0.75), (7, 0.34), (9, 0.9), (12, 0.5), (6, 0.5))] == [
+            "oui", "oui", "non", "doute", "doute", "doute"]
+        assert [est_identifie(a) for a in ("dugong9", "inconnu", "0972_p5")] == [True, False, False]
     print("tableau_pistes : test OK")
 
 

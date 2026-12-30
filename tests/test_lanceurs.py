@@ -64,6 +64,12 @@ def lancer(script, *args):
     return subprocess.run(["bash", script, *args], capture_output=True, text=True, env=ENV)
 
 
+def lire_texte_binaire(chemin):
+    """Lit un fichier tel quel."""
+    with open(chemin, "rb") as f:
+        return f.read()
+
+
 def lire_texte(chemin):
     """Lit un fichier texte."""
     with open(chemin, encoding="utf-8") as f:
@@ -160,6 +166,13 @@ with tempfile.TemporaryDirectory() as t:
     r = lancer(APPARIEMENT, "divers/sift_b", identites, "V1")
     assert r.returncode == 3, r.stdout + r.stderr
     print("4. second lancement : OK")
+
+    # les couples à vérifier : V1 a un animal nommé, V2 non ; le PDF sort si la règle répond « oui » ou « doute »
+    pdf = os.path.join(racine, "divers", "oui_doute.pdf")
+    r = subprocess.run([sys.executable, os.path.join(DEPOT, "etapes", "4_matching", "planches_paires.py"), "divers/sift_b",
+                        "--oui-doute", pdf], capture_output=True, text=True, env=ENV, cwd=racine)
+    assert r.returncode == 0 and lire_texte_binaire(pdf)[:4] == b"%PDF" and "1 couples" in r.stdout, r.stdout + r.stderr
+    print("4 bis. PDF des couples à vérifier : OK")
 
     # 5. sélection refaite : l'ancien SIFT est mis de côté et refait, sans bloquer le lot
     plus_tard = os.path.getmtime(dedans("V1", "3_sift_output", "sift.log")) + 100

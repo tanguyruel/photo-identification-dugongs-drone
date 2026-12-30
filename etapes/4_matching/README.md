@@ -52,7 +52,15 @@ Ce programme écrit un classeur avec une ligne et une colonne par piste. La feui
 venv_sift/bin/python etapes/4_matching/tableau_pistes.py --matching <sortie>/apparier_entre_pistes --identites <identites.csv> --sortie <sortie>/tableau_pistes.xlsx
 ```
 
-Une case foncée est une piste à regarder, pas une preuve que c'est le même animal. Les planches servent à vérifier.
+Une case est verte quand la valeur atteint le seuil du « oui » (meilleure paire : 10 inliers ; moyenne : 0,75). Elle est jaune quand la valeur dépasse le seuil du « non » (7 ; 0,34). La réponse est « oui » si les deux seuils du « oui » sont atteints, « non » si aucun seuil du « non » n'est dépassé, « doute » dans les autres cas. Une case colorée est une piste à regarder, pas une preuve que c'est le même animal. Les planches servent à vérifier.
+
+Pour juger à l'œil les couples « oui » et « doute » de deux vidéos différentes dont une piste au moins n'est pas identifiée :
+
+```
+venv_sift/bin/python etapes/4_matching/planches_paires.py <sortie> --oui-doute <sortie>/planches_oui_doute.pdf
+```
+
+Le PDF montre, pour chaque couple, la paire d'images qui a le plus d'inliers, les « oui » en premier. `<sortie>` doit venir d'un lancement avec `TOUTES_LES_IMAGES=1`.
 
 ## Voir les paires
 
@@ -118,6 +126,8 @@ Les réglages SIFT sont ceux de l'[étape 3](../3_sift) (100 points, 7 px). Il n
 | `tableau_candidates.mettre_le_top_en_forme` | ces paires et les identités | le tableau à lire |
 | `planches_paires.empiler_les_paires` | des paires d'images | les paires dessinées, les unes sous les autres |
 | `planches_paires.dessiner_la_paire_la_plus_forte` | des groupes de paires du top 5 | une image avec la plus forte de chaque groupe, pour le README |
+| `planches_paires.dessiner_les_couples_a_verifier` | les paires comparées et les identités | le PDF des couples « oui » ou « doute » |
+| `regle_meme_individu.repondre` | la meilleure paire et la moyenne d'un couple | « oui », « non » ou « doute » |
 | `avancement_sift_et_matching.avancement_sift_et_matching` | le score de la vidéo et les lancements déjà faits | où en sont SIFT et le matching (étapes 3 et 4), pour `main.py` |
 
 Les arguments de chaque fonction sont décrits dans le code.

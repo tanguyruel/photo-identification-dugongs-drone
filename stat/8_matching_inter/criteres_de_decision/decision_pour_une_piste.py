@@ -27,36 +27,15 @@ FIGURES = dossier_des_figures(__file__)                   # où écrire : <RACIN
 sys.path.insert(0, ICI)
 from article import LARGEUR_CM, article  # noqa: E402
 from criteres_meme_individu import APPARIEMENT, BASE, CORRESPONDANCE, IDENTITES, nom_actuel  # noqa: E402
+sys.path.insert(0, os.path.join(DEPOT, "etapes", "4_matching"))
+from regle_meme_individu import NON, OUI, repondre  # noqa: E402  (la règle, à un seul endroit)
 
 PISTE = "20251110_DJI_0495 p1"
-OUI = (10, 0.75)   # meilleure paire et moyenne à atteindre toutes les deux
-NON = (7, 0.34)    # à ne dépasser ni l'une ni l'autre
 # points : (sorte, couleur, forme, nom)
 SORTES = (("même", "#0072B2", "o", "même individu, connu ou suggéré"), ("différent", "#000000", "D", "piste d'un autre dugong connu"),
           ("inconnu", "#777777", "o", "piste non identifiée"))
 # réponse : (couleur de la zone, couleur du texte)
 ZONES = {"oui": ("#BFE3C6", "#1B6B2F"), "doute": ("#FFE59A", "#8A6100"), "non": ("#F5C1B8", "#9B1C0C")}
-
-
-def repondre(top, moyenne):
-    """Applique la grille à une piste candidate.
-
-    Args:
-        top (float): inliers de la meilleure paire d'images.
-        moyenne (float): inliers moyens sur toutes les paires d'images.
-
-    Returns:
-        str: "oui", "non" ou "doute".
-    """
-    if top >= OUI[0] and moyenne >= OUI[1]:
-        return "oui"
-    if top <= NON[0] and moyenne <= NON[1]:
-        return "non"
-    return "doute"
-
-
-assert [repondre(t, m) for t, m in ((12, 0.94), (10, 0.75), (7, 0.34), (9, 0.9), (12, 0.5), (6, 0.5))] == [
-    "oui", "oui", "non", "doute", "doute", "doute"]
 
 
 def mesurer(q, piste_de, I, J, inliers):

@@ -116,7 +116,7 @@ def produire(classeur, sortie):
     os.makedirs(sortie, exist_ok=True)
     noms, top, moyenne = lire(classeur)
     autres = ~np.eye(len(noms), dtype=bool)
-    # même échelle que le classeur : top de 4 (bruit) à 20 inliers ; moyenne du minimum au maximum hors diagonale
+    # dégradé continu : top de 4 (bruit) à 20 inliers ; moyenne du minimum au maximum hors diagonale
     carte(top, os.path.join(sortie, "carte_top.png"), "meilleure paire (inliers)", 4, 20)
     carte(moyenne, os.path.join(sortie, "carte_moyenne.png"), "moyenne des paires (inliers)",
           float(np.nanmin(moyenne[autres])), float(np.nanmax(moyenne[autres])))
