@@ -164,7 +164,7 @@ parser.add_argument("--instants",
                     "virgules (numéros ou temps, ex. 0:05,0:12) ; sinon 3 images : 10 s après le début, au milieu, 10 s avant la fin")
 parser.add_argument("--garder_non_confirmees", action="store_true",
                     help="étape 1 : garde aussi les pistes qu'aucune 2e détection n'a confirmées (sinon supprimées à "
-                    "la fin du suivi)")
+                    "la fin du suivi, sauf si aucune piste n'est confirmée)")
 parser.add_argument("--pred_iou_thresh", type=float,
                     help="SAM 2 : seuil de qualité prédite des masques (défaut 0.7 ; plus bas = garde plus de "
                     "candidats)")
@@ -609,9 +609,9 @@ def run_propagation(
             )
 
     # Filter final masks
-    # --garder_non_confirmees : on garde aussi les pistes vues une seule fois (sinon une vidéo peut finir sans masque) ;
-    # l'opérateur trie ensuite sur le PDF
-    if args.garder_non_confirmees:
+    # --garder_non_confirmees, ou aucune piste confirmée : on garde aussi les pistes vues une seule fois
+    # (sinon la vidéo finit sans masque ni planche) ; l'opérateur trie ensuite sur le PDF
+    if args.garder_non_confirmees or not any(correct):
         print(f"Window {window_length} took {time.time() - start_time:.2f} seconds (pistes non confirmées gardées)")
         return
     correct_indices = [i + 1 for i, is_correct in enumerate(correct) if is_correct]

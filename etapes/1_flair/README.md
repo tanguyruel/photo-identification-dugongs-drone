@@ -61,6 +61,8 @@ CLIP répartit son score entre les phrases qu'on lui donne. Un score de 0,95 ne 
 bash lancer_segmentation_etape1.sh <nom> <vidéo> 00:00:00 00:10:00 60 700 --garder_non_confirmees
 ```
 
+Une piste est confirmée quand une deuxième détection la retrouve. FLAIR efface les autres. Si aucune piste n'est confirmée, il les garde toutes, pour que la planche existe.
+
 | Option de l'étape 1 | Ce qu'elle fait |
 |---|---|
 | `--garder_non_confirmees` | garde aussi les pistes qu'aucune deuxième détection n'a confirmées |
