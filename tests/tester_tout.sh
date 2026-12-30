@@ -13,6 +13,7 @@ for t in $(find . -name 'test_*.py' -not -path './venv*' -not -path './.git/*' |
 lancer config/chemins.py --test                              # autotests intégrés aux programmes
 lancer etapes/4_matching/tableau_candidates.py --test
 lancer etapes/4_matching/tableau_pistes.py --test
+lancer stat/8_matching_inter/tableau_pistes/carte_des_pistes.py --test
 lancer etapes/3_sift/boite_cicatrice_sift.py --autotest
 lancer etapes/3_sift/sift_avec_boites.py --autotest        # étapes 3 et 4 avec une boîte, sur images inventées
 # les programmes FLAIR demandent un GPU et aucun test ne les importe : au moins, tout .py doit se compiler

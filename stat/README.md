@@ -53,6 +53,7 @@ $P code/stat/8_matching_inter/criteres_de_decision/decision_pour_une_piste.py "2
 | 8_matching_inter | `distance_top1_selon_verification/` | `distance_top1_selon_verification.py` |
 | 8_matching_inter | `inliers_par_piste_de_reference/` | `inliers_par_piste_exemple.py` |
 | 8_matching_inter | `seuil_reponse_top5/` | `seuil_de_reponse_entre_pistes.py` |
+| 8_matching_inter | `tableau_pistes/` | `carte_des_pistes.py` (cartes piste contre piste, à partir de `tableau_pistes.xlsx`) |
 | 8_matching_inter | `top1_et_top5/` | `bonnes_et_mauvaises_reponses.py`, `top1_top5_contre_hasard.py` |
 | 9_hors_tableau | `seuil_d_inliers/` | `seuil_d_inliers_hasard.py` |
 
