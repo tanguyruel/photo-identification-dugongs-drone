@@ -15,6 +15,7 @@ $P code/stat/8_matching_inter/criteres_de_decision/decision_pour_une_piste.py "2
 - **Ce qu'ils lisent** : les mesures déjà faites dans le dossier de travail (`RACINE` de `config/chemins.py`) : `resultats_tests/`, `photo_id/` et `divers/`. Rien n'y est modifié.
 - **Où ils écrivent** : `RACINE/stat/<étape>/<mesure>/`, le même chemin que le script, mais hors du dépôt. Les figures ne sont donc jamais dans Git. Ce dossier est calculé par `dossiers.py`.
 - **Autre dossier de travail** : variable d'environnement `PHOTOID_RACINE`.
+- **Fiches de tout un matching** : `$P code/stat/8_matching_inter/criteres_de_decision/decision_pour_une_piste.py lancement divers/<lancement>` fait une fiche par piste « oui » ou « doute » à vérifier, contre les pistes des autres vidéos. `<lancement>` est le dossier donné à `lancer_appariement.sh`, avec `TOUTES_LES_IMAGES=1`. Exception à la règle ci-dessus : tout s'écrit dans `divers/<lancement>/fiches/` (les fiches, `fiches_oui_doute.pdf`, `decisions.txt`). Un dossier `fiches/` existant n'est jamais écrasé.
 
 ## Les scripts
 

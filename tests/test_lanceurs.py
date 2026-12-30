@@ -174,6 +174,16 @@ with tempfile.TemporaryDirectory() as t:
     assert r.returncode == 0 and lire_texte_binaire(pdf)[:4] == b"%PDF" and "1 couples" in r.stdout, r.stdout + r.stderr
     print("4 bis. PDF des couples à vérifier : OK")
 
+    # les fiches du même lancement : une par piste à vérifier, le PDF et les décisions en texte
+    r = subprocess.run([sys.executable, os.path.join(DEPOT, "stat", "8_matching_inter", "criteres_de_decision",
+                                                     "decision_pour_une_piste.py"), "lancement", "divers/sift_b"],
+                       capture_output=True, text=True, env=ENV, cwd=racine)
+    fiches = os.path.join(racine, "divers", "sift_b", "fiches")
+    assert r.returncode == 0 and lire_texte_binaire(os.path.join(fiches, "fiches_oui_doute.pdf"))[:4] == b"%PDF", r.stdout + r.stderr
+    decisions = lire_texte(os.path.join(fiches, "decisions.txt"))
+    assert decisions.count(" | avec ") == 2 and "20260101_V1 p" in decisions, decisions
+    print("4 ter. fiches et décisions des pistes à vérifier : OK")
+
     # 5. sélection refaite : l'ancien SIFT est mis de côté et refait, sans bloquer le lot
     plus_tard = os.path.getmtime(dedans("V1", "3_sift_output", "sift.log")) + 100
     os.utime(dedans("V1", "2_frame_selection", "score", "top10_par_piste.csv"), (plus_tard, plus_tard))

@@ -5,7 +5,11 @@ Entrée : les paires d'images déjà comparées (divers/SIFT_toutes_images), les
 Sortie : decision_<piste>.png et .pdf (puis _oui2, _oui3...), à côté du programme. Rien d'autre n'est écrit.
 Usage  : python decision_pour_une_piste.py ["20251110_DJI_0495 p1"]
          python decision_pour_une_piste.py liste   affiche les pistes qui ont plusieurs « oui » ; n'écrit rien.
+         python decision_pour_une_piste.py lancement <dossier>   une fiche par piste à vérifier d'un lancement du
+         matching (pistes d'autres vidéos seulement) ; écrit <dossier>/fiches/ : les fiches, fiches_oui_doute.pdf,
+         decisions.txt. Se lance depuis le dossier de travail photoID.
 """
+import argparse
 import csv
 import glob
 import json
@@ -99,6 +103,23 @@ def a_montrer(mesures):
 
 assert a_montrer({"a": (12, 0.9), "b": (20, 1.5), "c": (30, 0.5)}) == ["b", "a"]
 assert a_montrer({"c": (30, 0.5), "d": (3, 0.1)}) == ["c"]
+
+
+def a_verifier(q, mesures, animal):
+    """Comme a_montrer, sans les couples dont les deux pistes sont déjà identifiées : il n'y a rien à y vérifier.
+
+    Args:
+        q (str): la piste regardée.
+        mesures (dict): {piste: (meilleure paire, moyenne, ...)}.
+        animal (dict): {piste: dugong connu}.
+
+    Returns:
+        list: les pistes, une par fiche.
+    """
+    return a_montrer({r: m for r, m in mesures.items() if not (q in animal and r in animal)})
+
+
+assert a_verifier("a", {"s": (30, 2.0), "r": (9, 0.5)}, {"a": "d1", "s": "d1"}) == ["r"]
 
 
 def fichiers(piste, image):
@@ -302,6 +323,10 @@ def main():
     Returns:
         None.
     """
+    if sys.argv[1:2] == ["lancement"]:
+        if len(sys.argv) != 3:
+            sys.exit("Usage : python decision_pour_une_piste.py lancement <dossier du lancement>")
+        return fiches_du_lancement(sys.argv[2])
     q = sys.argv[1] if len(sys.argv) > 1 else PISTE
     noms = {l["ancien_nom_video"]: l["identifiant"] for l in lire(CORRESPONDANCE)}
     compares = {int(l["indice_global"]): (nom_actuel(l["piste"], noms), int(float(l["image"])))
@@ -318,16 +343,33 @@ def main():
             if len(oui) > 1:
                 print("%s : %d pistes en « oui » : %s" % (piste, len(oui), " ; ".join(oui)), flush=True)
         return
-    mesures = mesurer(q, piste_de, I, J, valeurs)
-    montrees = a_montrer(mesures)
+    import apparier_entre_pistes as AP
+    with open(os.path.join(APPARIEMENT, "parametres.json"), encoding="utf-8") as f:
+        AP.ST.REGLAGES.update(json.load(f)["reglages_sift"])   # les réglages de la comparaison
+    ecrire_les_fiches_d_une_piste(q, mesurer(q, piste_de, I, J, valeurs), compares, animal, fichiers, FIGURES)
 
-    # le SIFT de la chaîne, avec les réglages de la comparaison
-    sys.path.insert(0, os.path.join(DEPOT, "etapes", "4_matching"))
+
+def ecrire_les_fiches_d_une_piste(q, mesures, compares, animal, fichiers_de, dossier, montrees=None):
+    """Redessine avec le SIFT de la chaîne les meilleures paires d'une piste et écrit ses fiches.
+
+    Args:
+        q (str): la piste regardée.
+        mesures (dict): sortie de mesurer.
+        compares (dict): {indice d'image: (piste, numéro d'image)}.
+        animal (dict): {piste: dugong connu}.
+        fichiers_de (callable): (piste, numéro d'image) -> recadrage et masque.
+        dossier (str): où écrire les fiches.
+        montrees (list | None): les pistes à montrer ; par défaut a_montrer(mesures).
+
+    Returns:
+        list: les .png écrits, un par piste montrée. Le programme s'arrête si une paire redessinée n'a pas les inliers
+        du tableau.
+    """
     import apparier_entre_pistes as AP
     ST = AP.ST
-    ST.REGLAGES.update(json.load(open(os.path.join(APPARIEMENT, "parametres.json"), encoding="utf-8"))["reglages_sift"])
-
+    montrees = montrees or a_montrer(mesures)
     apparieur = cv2_apparieur()
+    ecrits = []
     for n, montree in enumerate(montrees, 1):
         top, moyenne, ici, la = mesures[montree]
         print("%s : %s avec %s (meilleure paire %d, moyenne %.2f)" % (q, repondre(top, moyenne), montree, top, moyenne),
@@ -335,7 +377,7 @@ def main():
         ST.PTS, ST.DES, ST.LONG = [None] * 2, [None] * 2, [None] * 2
         vues, coins = [], []
         for g, image in enumerate((compares[ici], compares[la])):
-            im, m = ST.pretraiter(*fichiers(*image))
+            im, m = ST.pretraiter(*fichiers_de(*image))
             points, ST.DES[g] = ST.points_sift(im, m)
             ST.PTS[g] = np.float32([k.pt for k in points]).reshape(-1, 2)
             ys, xs = np.nonzero(m)
@@ -348,11 +390,77 @@ def main():
         if d["inliers"] != top:
             sys.exit("STOP : la paire redessinée a %d inliers, le tableau en a %d" % (d["inliers"], top))
         gauche, droite = (d["src"], d["dst"]) if d is aller else (d["dst"], d["src"])
-        sortie = os.path.join(FIGURES, "decision_%s%s.png" % (q.replace(" ", "_"), "_oui%d" % n if n > 1 else ""))
+        sortie = os.path.join(dossier, "decision_%s%s.png" % (q.replace(" ", "_"), "_oui%d" % n if n > 1 else ""))
         rang = " (« oui » %d sur %d)" % (n, len(montrees)) if len(montrees) > 1 else ""
         dessiner(q, animal, mesures, tuple(vues), (gauche[d["ok"]] - coins[0], droite[d["ok"]] - coins[1]),
                  (compares[ici][1], compares[la][1]), sortie, montree, rang)
-        print("écrit : " + sortie)
+        print("écrit : " + sortie, flush=True)
+        ecrits.append(sortie)
+    return ecrits
+
+
+def fiches_du_lancement(lancement):
+    """Écrit les fiches des pistes à vérifier d'un lancement du matching, un PDF qui les réunit et decisions.txt.
+
+    Une piste est à vérifier quand la règle répond « oui » ou « doute » avec une piste d'une autre vidéo et que l'une
+    des deux n'est pas identifiée (planches_paires.lister_les_couples_a_verifier). Les « oui » viennent d'abord.
+
+    Args:
+        lancement (str): le dossier <sortie> donné à lancer_appariement.sh (avec TOUTES_LES_IMAGES=1).
+
+    Returns:
+        None. Le programme s'arrête si <lancement>/fiches existe ou s'il n'y a aucune piste à vérifier.
+    """
+    from PIL import Image
+    import apparier_entre_pistes as AP
+    import planches_paires as PP
+    appariement = os.path.join(lancement, "apparier_entre_pistes")
+    dossier = os.path.join(lancement, "fiches")
+    if os.path.exists(dossier):
+        sys.exit("REFUS : %s existe déjà (jamais écrasé)" % dossier)
+    with open(os.path.join(appariement, "parametres.json"), encoding="utf-8") as f:
+        par = json.load(f)
+    AP.ST.REGLAGES.update(par["reglages_sift"])
+    noms, top, moyenne = PP.lire_les_deux_tableaux(appariement)
+    animaux = PP.animal_de_chaque_piste(PP.lire_identites(par["identites"]))
+    couples = PP.lister_les_couples_a_verifier(noms, top, moyenne, animaux)
+    pistes = list(dict.fromkeys(noms[k] for _, a, b in couples for k in (a, b)))
+    if not pistes:
+        sys.exit("STOP : aucun couple « oui » ou « doute » sans identité : pas de fiche")
+    images = []
+    for sc, rd in zip(par["scores_csv"], par["recadrages"]):
+        images += PP.SA.rassembler_les_images(argparse.Namespace(scores_csv=sc, recadrages_dossier=rd))[0]
+    fichiers_de = {(AP.nom_lisible_de_la_piste(im), im["image"]): (im["fichier"], im["masque"]) for im in images}
+    compares = {int(l["indice_global"]): (l["piste"], int(float(l["image"])))
+                for l in lire(os.path.join(appariement, "frames_par_piste.csv"))}
+    piste_de = {g: p for g, (p, _) in compares.items()}
+    z = np.load(os.path.join(appariement, "paires_interpistes.npz"))
+    I, J = z["indice_i"].astype(int), z["indice_j"].astype(int)
+    valeurs = np.maximum(z["inliers_i_vers_j"], z["inliers_j_vers_i"]).astype(int)
+    animal = {p: a for p, a in animaux.items() if PP.est_identifie(a)}
+    os.makedirs(dossier)
+    pngs, decisions = [], []
+    for rang, q in enumerate(pistes, 1):
+        print("piste %d/%d : %s" % (rang, len(pistes), q), flush=True)
+        video = q.rsplit(" p", 1)[0]
+        mesures = {r: m for r, m in mesurer(q, piste_de, I, J, valeurs).items() if r.rsplit(" p", 1)[0] != video}
+        montrees = a_verifier(q, mesures, animal)
+        pngs += ecrire_les_fiches_d_une_piste(q, mesures, compares, animal, lambda *image: fichiers_de[image], dossier,
+                                              montrees)
+        for r in montrees:
+            meilleure, moy = mesures[r][:2]
+            decisions.append("%-5s | %s (%s) | avec %s (%s) | %d inliers | moyenne %s" % (
+                repondre(meilleure, moy).upper(), q, animal.get(q, "inconnu"), r, animal.get(r, "inconnu"), meilleure,
+                ("%.2f" % moy).replace(".", ",")))
+    with open(os.path.join(dossier, "decisions.txt"), "w", encoding="utf-8") as f:
+        f.write("Suggestion par piste, contre les pistes des autres vidéos. L'observateur décide.\n"
+                "OUI : au moins %d inliers sur la meilleure paire et une moyenne d'au moins %s. NON : au plus %d et %s. "
+                "DOUTE : le reste.\n\n" % (OUI[0], str(OUI[1]).replace(".", ","), NON[0], str(NON[1]).replace(".", ",")))
+        f.write("\n".join(decisions) + "\n")
+    pages = [Image.open(p).convert("RGB") for p in pngs]
+    pdf = os.path.join(dossier, "fiches_oui_doute.pdf")
+    pages[0].save(pdf, "PDF", save_all=True, append_images=pages[1:], resolution=250)
+    print("écrit : %s (%d pistes, %d fiches) et decisions.txt" % (pdf, len(pistes), len(pages)), flush=True)
 
 
 def cv2_apparieur():
