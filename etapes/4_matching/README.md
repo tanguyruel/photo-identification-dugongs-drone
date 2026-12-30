@@ -44,6 +44,16 @@ Pour remplir le fichier des identités, voir [les deux fichiers à remplir](../.
 
 Le dossier `<sortie>/apparier_entre_pistes/` contient aussi les totaux par couple de pistes. Ils dépendent du nombre d'images : regarder les moyennes avant de comparer.
 
+### Chercher un animal revu : les tableaux piste contre piste
+
+Ce programme écrit un classeur avec une ligne et une colonne par piste. La feuille `top` donne le plus grand nombre d'inliers d'une paire d'images entre deux pistes. La feuille `moyenne` donne la moyenne des paires d'images comparées. Plus une case est foncée, plus les deux pistes se ressemblent. La case grise compare la piste avec elle-même, sur les paires d'images séparées d'au moins 5 s : leur maximum dans `top`, leur moyenne dans `moyenne`. Il ne relance pas SIFT. Il faut un lancement fait avec `TOUTES_LES_IMAGES=1` ([toutes les images retenues](#comparer-toutes-les-images-retenues)) : il refuse les autres.
+
+```
+venv_sift/bin/python etapes/4_matching/tableau_pistes.py --matching <sortie>/apparier_entre_pistes --identites <identites.csv> --sortie <sortie>/tableau_pistes.xlsx
+```
+
+Une case foncée est une piste à regarder, pas une preuve que c'est le même animal. Les planches servent à vérifier.
+
 ## Voir les paires
 
 Le lanceur dessine aussi les paires, avec un trait vert par point commun. Elles sont dans `<sortie>/` :
