@@ -40,7 +40,8 @@ MASKS_PATH = os.path.join(OUTPUT_VIDEO, f"{NOM_VIDEO}_1_flair_output", f"{NOM_VI
 OUTPUT_PATH = os.path.join(OUTPUT_VIDEO,"infos_masques")
 OUTPUT_FILE = os.path.join(OUTPUT_PATH, "infos_masques.csv")
 OUTPUT_JSON = os.path.join(OUTPUT_PATH, "provenance.json")
-TIME_FILE = os.path.join(OUTPUT_VIDEO, "temps.json")
+# TIME_FILE = os.path.join(OUTPUT_VIDEO, "temps.json")
+TIME_FILE = os.path.join(OUTPUT_VIDEO, f"{NOM_VIDEO}_1_flair_output", f"{NOM_VIDEO}_temps.json")
 
 '''NOM_VIDEO = chemins.identifiant(args.nom)      # <date>_<nom> : la clé de la vidéo, écrite dans la colonne video
 DOSSIER_RACINE = chemins.flair(NOM_VIDEO)

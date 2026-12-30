@@ -5,9 +5,13 @@ Usage  : python seuils_absolus_masques.py <nom> [...] --sortie DOSSIER
 
 REMPLACE seuils_absolus_masques.py
 Se lance dans .venv
-python3 etapes/2_frame_selection/masks_filtering.py 20251111_DJI_0507
+python3 etapes/2_frame_selection/1_masks_thresholding.py 20251111_DJI_0507
 
 ENSUITE, lancer recadrages_orientes.py, mesure_zone.py et score_simple.py
+
+A AMELIORER :
+vérifier le contenu des fichiers créés
+
 """
 import argparse, csv, datetime, hashlib, json, os, re, subprocess, sys
 
@@ -269,7 +273,7 @@ OUTPUT = os.path.join(ROOT, "photoID/SANGIHE") # A modifier pour être général
 # def principal(argv=None):
 
 ap = argparse.ArgumentParser(description= "Frame Selection")
-ap.add_argument("videos", help="noms (ou <date>_<nom>) des vidéos validées (dossiers FLAIR)") # mettre au singulier nargs="+"
+ap.add_argument("video", help="<date>_<nom> de vidéos passées par FLAIR)") # mettre au singulier nargs="+"
 #ap.add_argument("--sortie", required=True, help="dossier à créer (jamais écrasé)")
 #ap.add_argument("flairs", nargs="+", help="dossiers <date>_<nom>_1_flair_output")
 ap.add_argument("--iou-min", type=float, default=IOU_MIN,
@@ -277,7 +281,7 @@ ap.add_argument("--iou-min", type=float, default=IOU_MIN,
 a = ap.parse_args()
 
 #if a.videos: VIDEO = os.path.abspath(os.path.expanduser(a.videos))
-VIDEO = a.videos
+VIDEO = a.video
 OUTPUT_DIR = os.path.join(OUTPUT, VIDEO, f"{VIDEO}_2_frame_selection")
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
